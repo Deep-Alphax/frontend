@@ -81,6 +81,19 @@ export function useKolIndex(params: KolIndexParams) {
   /** A 1ª página carrega as facetas — elas valem para a consulta inteira. */
   const head = pages[0];
 
+  // Cada faceta tem o próprio vazio: um backend anterior ao radar não manda
+  // `byRisk`, e a rail lê `counts.byRisk[id]` direto — sem isto a tela inteira
+  // cairia num TypeError em vez de só mostrar 0.
+  const counts = useMemo(
+    () => ({
+      byTier: head?.counts?.byTier ?? {},
+      byType: head?.counts?.byType ?? {},
+      bySquad: head?.counts?.bySquad ?? {},
+      byRisk: head?.counts?.byRisk ?? {},
+    }),
+    [head],
+  );
+
   // Dedup por id: paginação por offset pode repetir um item se a ordenação
   // empatar entre páginas (mesmo cuidado do feed do Radar).
   const items = useMemo(() => {
@@ -238,7 +251,7 @@ export function useKolIndex(params: KolIndexParams) {
     refreshing: query.isPlaceholderData,
     items,
     total: head?.total ?? 0,
-    counts: head?.counts ?? { byTier: {}, byType: {}, bySquad: {} },
+    counts,
     viewCounts: head?.viewCounts ?? {},
     squads: head?.squads ?? [],
     hasNextPage: query.hasNextPage,

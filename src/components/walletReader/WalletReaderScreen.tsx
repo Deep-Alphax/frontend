@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Copy,
   Download,
+  FileSearch,
   LayoutGrid,
   Pin,
   Plus,
@@ -36,6 +37,7 @@ import { SquadsManagerModal } from "@/components/walletReader/SquadsManagerModal
 import { AddKolModal } from "@/components/walletReader/AddKolModal";
 import { KolCard } from "@/components/walletReader/KolCard";
 import { KOL_TIERS, KOL_TYPES } from "@/lib/walletReader/types";
+import { FARM_RISK, FARM_RISK_ORDER, type FarmRisk } from "@/lib/walletReader/profile";
 import type { KolIndexParams } from "@/lib/api/walletReader";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { backupFilename, KolBackupError, parseKolBackup } from "@/lib/walletReader/backup";
@@ -63,13 +65,16 @@ function downloadFile(filename: string, data: string, mime: string) {
  * tela não carrega mais o KOL inteiro — só a página que está mostrando. */
 type SelWallet = { kolId: string; address: string; name: string; squads: string[] };
 
-type SortMode = "relevance" | "name" | "wallets" | "tier";
+type SortMode = "relevance" | "name" | "wallets" | "tier" | "pnl" | "winRate";
 
 const SORT_OPTIONS: { value: SortMode; label: string }[] = [
   { value: "relevance", label: "Relevance ↓" },
   { value: "name", label: "Name A–Z" },
   { value: "wallets", label: "Wallet count ↓" },
   { value: "tier", label: "Level ↓" },
+  // Dados do radar: maior primeiro; KOL sem leitura vai para o fim (servidor).
+  { value: "pnl", label: "30D PnL ↓" },
+  { value: "winRate", label: "Win rate ↓" },
 ];
 
 /** Ícone do X (Twitter) — a lucide não traz o mark novo; SVG inline do logo oficial. */
@@ -82,12 +87,14 @@ function XIcon({ className }: { className?: string }) {
 }
 
 /** Recortes rápidos da rail (exclusivos entre si). */
-type ViewId = "all" | "unclassified" | "alphaUp" | "noTwitter" | "pendingScan";
+type ViewId = "all" | "unclassified" | "alphaUp" | "researched" | "noTwitter" | "pendingScan";
 
 const QUICK_VIEWS: { id: ViewId; label: string; Icon: (p: { className?: string }) => React.ReactElement }[] = [
   { id: "all", label: "All", Icon: (p) => <LayoutGrid {...p} strokeWidth={1.75} /> },
   { id: "unclassified", label: "Unclassified", Icon: (p) => <Pin {...p} strokeWidth={1.75} /> },
   { id: "alphaUp", label: "Alpha & above", Icon: (p) => <Star {...p} strokeWidth={1.75} /> },
+  // Só quem já tem due diligence escrita (`profile.research`).
+  { id: "researched", label: "Researched", Icon: (p) => <FileSearch {...p} strokeWidth={1.75} /> },
   { id: "noTwitter", label: "No Twitter", Icon: (p) => <XIcon {...p} /> },
   { id: "pendingScan", label: "Scan pending", Icon: (p) => <QrCode {...p} strokeWidth={1.75} /> },
 ];
@@ -229,6 +236,7 @@ export function WalletReaderScreen() {
   const [view, setView] = useState<ViewId>("all");
   const [sort, setSort] = useState<SortMode>("relevance");
   const [tiers, setTiers] = useState<Set<string>>(() => new Set());
+  const [risks, setRisks] = useState<Set<string>>(() => new Set());
   const [types, setTypes] = useState<Set<string>>(() => new Set());
   const [squadsF, setSquadsF] = useState<Set<string>>(() => new Set());
 
@@ -239,10 +247,12 @@ export function WalletReaderScreen() {
       view,
       sort,
       tiers: Array.from(tiers).sort(),
+      // O Set só recebe ids de `FARM_RISK_ORDER` (os checkboxes da faceta).
+      risks: (Array.from(risks) as FarmRisk[]).sort(),
       types: Array.from(types).sort(),
       squads: Array.from(squadsF).sort(),
     }),
-    [search, view, sort, tiers, types, squadsF],
+    [search, view, sort, tiers, risks, types, squadsF],
   );
 
   const index = useKolIndex(params);
@@ -429,6 +439,20 @@ export function WalletReaderScreen() {
                 count={counts.byTier[t.id] ?? 0}
                 checked={tiers.has(t.id)}
                 onChange={() => toggle(tiers, setTiers, t.id)}
+              />
+            ))}
+          </FilterSection>
+
+          {/* Risco de farm (radar). KOL sem leitura conta como "Not rated" —
+              nunca como risco baixo. */}
+          <FilterSection title="Farm risk">
+            {FARM_RISK_ORDER.map((r) => (
+              <FilterCheck
+                key={r}
+                label={FARM_RISK[r].facet}
+                count={counts.byRisk[r] ?? 0}
+                checked={risks.has(r)}
+                onChange={() => toggle(risks, setRisks, r)}
               />
             ))}
           </FilterSection>

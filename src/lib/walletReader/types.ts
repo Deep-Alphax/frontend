@@ -1,4 +1,5 @@
 import type { WalletChain } from "@/lib/walletReader/chains";
+import type { KolRadarProfile, KolRadarSummary } from "@/lib/walletReader/profile";
 
 /**
  * Wallet Reader (KOL Index) — port do app standalone p/ o Deep Alpha (React + DS).
@@ -41,8 +42,14 @@ export interface KolOverride {
   updatedAt?: number;
 }
 
-/** Estado efetivo de um KOL (base + override aplicados). */
-export interface KolState {
+/**
+ * Estado efetivo de um KOL (base + override aplicados).
+ *
+ * Herda o RESUMO do radar (`farmRisk`, `pnl30d`, `winRate`, `researched`,
+ * `medals`): são do preset, só o ADMIN escreve, e vêm ausentes de um backend
+ * anterior à feature — por isso todos opcionais.
+ */
+export interface KolState extends KolRadarSummary {
   id: string;
   name: string;
   wallets: WalletRef[];
@@ -67,6 +74,12 @@ export interface KolState {
    * do servidor (as carteiras dos KOLs são recurso do Pro), `walletCount` não.
    */
   walletsLocked?: boolean;
+  /**
+   * Só no detalhe (`GET /kols/:id`): a foto dos dados do radar. `null`/ausente
+   * = KOL sem profile, que renderiza como antes ("Not rated", "Research
+   * pending"). Passe por `normalizeKolProfile` antes de ler os campos.
+   */
+  profile?: KolRadarProfile | null;
 }
 
 /** Trader types (etiquetas). `hue` mantém a cor original do app. */
@@ -117,6 +130,11 @@ export interface TierSpec {
   chipBorder: string;
   /** Cor da barra de relevância. */
   meter: string;
+  /**
+   * Cor VIVA do nível como `text-*`: o radar de atributos pinta o polígono com
+   * `currentColor`, então o SVG não precisa conhecer cor nenhuma.
+   */
+  accent: string;
   /** Skin do card: borda + fundo em degradê (112,5°). */
   card: string;
   /** Anel do avatar (2px). */
@@ -142,7 +160,7 @@ export const KOL_TIERS: TierSpec[] = [
     emblem: "/wallet-reader/tiers/wood.webp",
     // Cinza ESCURO do Figma (node 1259:30753) — um degrau abaixo do Silver:
     // fundo gray-2→1 (Silver é 4→2), barra 4→6 e cantoneira gray-7.
-    text: "text-gray-11", chipBg: "bg-gray-3", chipBorder: "border-gray-6", meter: "bg-gray-7",
+    text: "text-gray-11", chipBg: "bg-gray-3", chipBorder: "border-gray-6", meter: "bg-gray-7", accent: "text-gray-8",
     card: "border-gray-6 bg-[linear-gradient(112.5deg,var(--color-gray-2)_0%,var(--color-gray-1)_100%)]",
     ring: "border-gray-6", bar: "from-gray-4 to-gray-6", corner: "from-gray-7 to-gray-7",
     pill: "border-gray-9 from-gray-7 to-gray-3", pillText: "text-gray-12",
@@ -150,7 +168,7 @@ export const KOL_TIERS: TierSpec[] = [
   {
     id: "silver", label: "Silver", min: 26, max: 37,
     emblem: "/wallet-reader/tiers/silver.webp",
-    text: "text-gray-11", chipBg: "bg-gray-4", chipBorder: "border-gray-6", meter: "bg-gray-8",
+    text: "text-gray-11", chipBg: "bg-gray-4", chipBorder: "border-gray-6", meter: "bg-gray-8", accent: "text-gray-10",
     card: "border-gray-6 bg-[linear-gradient(112.5deg,var(--color-gray-4)_0%,var(--color-gray-2)_100%)]",
     ring: "border-gray-6", bar: "from-gray-6 to-gray-8", corner: "from-gray-9 to-gray-9",
     pill: "border-gray-9 from-gray-7 to-gray-3", pillText: "text-gray-12",
@@ -158,7 +176,7 @@ export const KOL_TIERS: TierSpec[] = [
   {
     id: "gold", label: "Gold", min: 38, max: 50,
     emblem: "/wallet-reader/tiers/gold.webp",
-    text: "text-principal-11", chipBg: "bg-principal-3", chipBorder: "border-principal-8", meter: "bg-principal-9",
+    text: "text-principal-11", chipBg: "bg-principal-3", chipBorder: "border-principal-8", meter: "bg-principal-9", accent: "text-principal-9",
     card: "border-principal-6 bg-[linear-gradient(112.5deg,var(--color-principal-3)_0%,var(--color-principal-1)_100%)]",
     ring: "border-principal-6", bar: "from-principal-6 to-principal-9", corner: "from-principal-9 to-principal-9",
     pill: "border-principal-9 from-principal-7 to-principal-3", pillText: "text-principal-12",
@@ -166,7 +184,7 @@ export const KOL_TIERS: TierSpec[] = [
   {
     id: "platinum", label: "Platinum", min: 51, max: 62,
     emblem: "/wallet-reader/tiers/platinum.webp",
-    text: "text-menta-11", chipBg: "bg-menta-3", chipBorder: "border-menta-7", meter: "bg-menta-9",
+    text: "text-menta-11", chipBg: "bg-menta-3", chipBorder: "border-menta-7", meter: "bg-menta-9", accent: "text-menta-9",
     card: "border-menta-6 bg-[linear-gradient(112.5deg,var(--color-menta-3)_0%,var(--color-menta-1)_100%)]",
     ring: "border-menta-6", bar: "from-menta-6 to-menta-9", corner: "from-menta-9 to-menta-9",
     pill: "border-menta-9 from-menta-7 to-menta-3", pillText: "text-menta-12",
@@ -174,7 +192,7 @@ export const KOL_TIERS: TierSpec[] = [
   {
     id: "diamond", label: "Diamond", min: 63, max: 75,
     emblem: "/wallet-reader/tiers/diamond.webp",
-    text: "text-secundaria-11", chipBg: "bg-secundaria-3", chipBorder: "border-secundaria-7", meter: "bg-secundaria-9",
+    text: "text-secundaria-11", chipBg: "bg-secundaria-3", chipBorder: "border-secundaria-7", meter: "bg-secundaria-9", accent: "text-secundaria-9",
     card: "border-secundaria-6 bg-[linear-gradient(112.5deg,var(--color-secundaria-2)_0%,var(--color-secundaria-1)_100%)]",
     ring: "border-secundaria-6", bar: "from-secundaria-6 to-secundaria-9", corner: "from-secundaria-9 to-secundaria-9",
     pill: "border-azul-9 from-azul-7 to-azul-4", pillText: "text-azul-12",
@@ -182,7 +200,7 @@ export const KOL_TIERS: TierSpec[] = [
   {
     id: "alpha", label: "Alpha", min: 76, max: 87,
     emblem: "/wallet-reader/tiers/alpha.webp",
-    text: "text-violeta-11", chipBg: "bg-violeta-3", chipBorder: "border-violeta-7", meter: "bg-violeta-9",
+    text: "text-violeta-11", chipBg: "bg-violeta-3", chipBorder: "border-violeta-7", meter: "bg-violeta-9", accent: "text-violeta-9",
     card: "border-violeta-6 bg-[linear-gradient(112.5deg,var(--color-violeta-3)_0%,var(--color-violeta-1)_100%)]",
     ring: "border-violeta-6", bar: "from-violeta-6 to-violeta-9", corner: "from-violeta-9 to-violeta-9",
     pill: "border-violeta-9 from-violeta-7 to-violeta-4", pillText: "text-violeta-12",
@@ -190,7 +208,7 @@ export const KOL_TIERS: TierSpec[] = [
   {
     id: "super-alpha", label: "Super alpha", min: 88, max: 100,
     emblem: "/wallet-reader/tiers/super-alpha.webp",
-    text: "text-vermelho-11", chipBg: "bg-vermelho-3", chipBorder: "border-vermelho-7", meter: "bg-vermelho-9",
+    text: "text-vermelho-11", chipBg: "bg-vermelho-3", chipBorder: "border-vermelho-7", meter: "bg-vermelho-9", accent: "text-vermelho-9",
     // Único degradê que CLAREIA para a direita (vermelho-2 → 3), como no Figma.
     card: "border-vermelho-6 bg-[linear-gradient(112.5deg,var(--color-vermelho-2)_0%,var(--color-vermelho-3)_100%)]",
     ring: "border-vermelho-9", bar: "from-vermelho-9 to-vermelho-12", corner: "from-vermelho-9 to-vermelho-9",

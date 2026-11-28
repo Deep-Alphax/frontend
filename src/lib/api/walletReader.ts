@@ -1,5 +1,6 @@
 import { api } from "@/lib/api/client";
 import type { KolState, ScanResult, ScanSummary, WalletRef } from "@/lib/walletReader/types";
+import type { FarmRisk, KolRadarSummary } from "@/lib/walletReader/profile";
 import type { KolImportPayload } from "@/lib/walletReader/backup";
 
 /*
@@ -33,10 +34,15 @@ export interface KolPresetAdminEntry extends KolPresetEntry {
   deletedAt: number | null;
 }
 
-/** Linha da lista de admin — sem os endereços, só a contagem. */
-export type KolPresetListItem = Omit<KolPresetAdminEntry, "wallets"> & {
-  walletCount: number;
-};
+/**
+ * Linha da lista de admin — sem os endereços, só a contagem. Carrega o mesmo
+ * resumo do radar da listagem do usuário (o card do admin herda a linha de
+ * números); ausente num backend anterior à feature.
+ */
+export type KolPresetListItem = Omit<KolPresetAdminEntry, "wallets"> &
+  KolRadarSummary & {
+    walletCount: number;
+  };
 
 /** O que o usuário mudou num KOL. `null` = herda o campo do preset. */
 export interface KolOverrideEntry {
@@ -58,17 +64,23 @@ export interface KolOverrideEntry {
   updatedAt: number;
 }
 
-/** Item da lista — o estado efetivo SEM as carteiras (o card só usa a contagem). */
-export type KolListItem = Omit<KolState, "wallets">;
+/**
+ * Item da lista — o estado efetivo SEM as carteiras (o card só usa a contagem)
+ * e sem o `profile` (só o detalhe traz; a lista leva o resumo derivado dele).
+ */
+export type KolListItem = Omit<KolState, "wallets" | "profile">;
 
 /** Parâmetros da consulta ao índice — filtro e paginação são do servidor. */
 export interface KolIndexParams {
   search?: string;
-  view?: "all" | "unclassified" | "alphaUp" | "noTwitter" | "pendingScan";
+  view?: "all" | "unclassified" | "alphaUp" | "researched" | "noTwitter" | "pendingScan";
   tiers?: string[];
+  /** Faixas de risco de farm. KOL sem profile conta como `unrated`. */
+  risks?: FarmRisk[];
   types?: string[];
   squads?: string[];
-  sort?: "relevance" | "name" | "wallets" | "tier";
+  /** `pnl` e `winRate`: maior primeiro; KOL sem valor vai para o fim. */
+  sort?: "relevance" | "name" | "wallets" | "tier" | "pnl" | "winRate";
   limit?: number;
   offset?: number;
 }
@@ -81,6 +93,8 @@ export interface KolIndexPage {
     byTier: Record<string, number>;
     byType: Record<string, number>;
     bySquad: Record<string, number>;
+    /** Por faixa de risco. Ausente num backend anterior à feature. */
+    byRisk?: Record<string, number>;
   };
   viewCounts: Record<string, number>;
   /** Todo squad visível ao usuário — do preset e da conta —, ordenado. */
@@ -145,6 +159,7 @@ export async function getKolIndex(params: KolIndexParams = {}): Promise<KolIndex
       search: params.search || undefined,
       view: params.view && params.view !== "all" ? params.view : undefined,
       tiers: listParam(params.tiers),
+      risks: listParam(params.risks),
       types: listParam(params.types),
       squads: listParam(params.squads),
       sort: params.sort,
@@ -221,6 +236,9 @@ export async function exportKolBackup(params: KolIndexParams = {}): Promise<{
       search: params.search || undefined,
       view: params.view && params.view !== "all" ? params.view : undefined,
       tiers: listParam(params.tiers),
+      // O export usa o mesmo DTO de consulta da listagem no backend — sem isto
+      // o arquivo ignoraria o filtro de risco que está aplicado na tela.
+      risks: listParam(params.risks),
       types: listParam(params.types),
       squads: listParam(params.squads),
       sort: params.sort,
