@@ -123,7 +123,7 @@ export interface KolRadarProfile {
   v: 1;
   /** Data da foto, "2026-11-28". */
   asOf: string;
-  /** De onde vieram os números, ex. ["GMGN", "Frontrun", "Kolscan"]. */
+  /** De onde vieram os números, ex. ["GMGN", "X", "Kolscan"]. */
   sources: string[];
   risk: KolProfileRisk;
   perf: KolProfilePerf | null;

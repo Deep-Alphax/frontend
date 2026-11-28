@@ -494,7 +494,7 @@ describe("KolProfileModal — dados do radar", () => {
   const highRisk = (): KolRadarProfile => ({
     v: 1,
     asOf: "2026-11-28",
-    sources: ["GMGN", "Frontrun", "Kolscan"],
+    sources: ["GMGN", "X", "Kolscan"],
     risk: {
       band: "high",
       score: 92,
@@ -646,7 +646,7 @@ describe("KolProfileModal — dados do radar", () => {
 
     // Rodapé: de quando é a foto e de onde vieram os números.
     expect(
-      screen.getByText("Data snapshot Nov 28, 2026 · GMGN, Frontrun, Kolscan"),
+      screen.getByText("Data snapshot Nov 28, 2026 · GMGN, X, Kolscan"),
     ).toBeInTheDocument();
   });
 
