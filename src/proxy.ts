@@ -125,6 +125,11 @@ function buildContentSecurityPolicy(isDev: boolean): string {
   const tokenImg =
     "https://dd.dexscreener.com https://cdn.dexscreener.com https://cdn.helius-rpc.com https://logo.moralis.io";
 
+  // Fotos dos traders do Leaderboard: a `avatarUrl` da foto diária é a do
+  // perfil do X ou da GMGN (`TraderAvatar`). Hosts nomeados; qualquer outro é
+  // barrado e o avatar cai no meme por hash.
+  const traderAvatarImg = "https://pbs.twimg.com https://gmgn.ai";
+
   // Mídia dos embeds do Discord (GIF/imagem/vídeo). Usamos SEMPRE a `proxyURL`
   // do Discord — ele reencaminha QUALQUER provedor (klipy/tenor/giphy/…) por
   // estes hosts, então liberamos só o proxy dele (não cada provedor externo).
@@ -151,7 +156,7 @@ function buildContentSecurityPolicy(isDev: boolean): string {
     // Fontes são self-hosted pelo `next/font` — nada de fonts.gstatic.com.
     `font-src 'self' data:`,
     // Avatar re-hospedado (nossa API) + fallback Google + data/blob (assets inline) + texturas do Spline.
-    `img-src 'self' data: blob: ${api} ${app} https://*.googleusercontent.com ${discordMedia} ${splineImg} ${tokenImg} ${media}`,
+    `img-src 'self' data: blob: ${api} ${app} https://*.googleusercontent.com ${discordMedia} ${splineImg} ${tokenImg} ${traderAvatarImg} ${media}`,
     // Vídeo/GIF (gifv) dos embeds do Discord — sem media-src cairia no default-src.
     `media-src 'self' data: blob: ${discordMedia}`,
     `connect-src 'self' ${api} ${apiWs} ${turnstile} ${splineConnect} ${r2Upload} ${isDev ? "ws: wss:" : ""}`,

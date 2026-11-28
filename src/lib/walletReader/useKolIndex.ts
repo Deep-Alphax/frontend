@@ -254,6 +254,8 @@ export function useKolIndex(params: KolIndexParams) {
     counts,
     viewCounts: head?.viewCounts ?? {},
     squads: head?.squads ?? [],
+    /** FREE: a listagem e o backup vêm sem carteiras — nada de selecionar/exportar. */
+    walletsLocked: head?.walletsLocked === true,
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     fetchNextPage: query.fetchNextPage,

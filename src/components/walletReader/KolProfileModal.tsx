@@ -396,6 +396,8 @@ function KolProfileForm({
     const list = filterWallets(draft.wallets, netFilter);
     return list.length || netFilter === "all" ? list : draft.wallets;
   }, [draft.wallets, netFilter]);
+  const allViewSelected =
+    viewWallets.length > 0 && viewWallets.every((w) => isSelected(id, w.address));
 
   /**
    * Squads do PRESET: o que o servidor mandou como efetivo menos o que é da
@@ -741,11 +743,28 @@ function KolProfileForm({
                   <p className="text-sm text-gray-11">No wallets on file.</p>
                 ) : (
                   <>
-                    <NetworkFilter
-                      wallets={draft.wallets}
-                      value={netFilter}
-                      onChange={setNetFilter}
-                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <NetworkFilter
+                        wallets={draft.wallets}
+                        value={netFilter}
+                        onChange={setNetFilter}
+                      />
+                      {/* Marca de uma vez as carteiras à vista (respeita o filtro
+                          de rede); com todas marcadas, vira "Deselect all". */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          for (const w of viewWallets) {
+                            if (allViewSelected || !isSelected(id, w.address)) {
+                              toggleSelect(id, w, state.squads);
+                            }
+                          }
+                        }}
+                        className="flex h-8 items-center justify-center rounded border border-gray-6 bg-gray-3 px-3 text-sm leading-[1.3] whitespace-nowrap text-gray-11 transition-colors hover:border-gray-8 hover:bg-gray-4 hover:text-gray-12"
+                      >
+                        {allViewSelected ? "Deselect all" : "Select all wallets"}
+                      </button>
+                    </div>
                     <div className="flex flex-col gap-2">
                       {viewWallets.map((w) => (
                         <WalletRow
