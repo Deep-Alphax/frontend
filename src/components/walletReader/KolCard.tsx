@@ -31,6 +31,9 @@ const MAX_VISIBLE_TYPES = 2;
 /** Máximo de medalhas no canto do card (o backend já manda no máximo 3). */
 const MAX_MEDALS = 3;
 
+/** Rótulo da linha de números: menor que o "Level" para a linha ficar baixa. */
+const STAT_LABEL = "text-[11px] font-medium leading-none text-gray-11";
+
 /** Ícone do X (Twitter) — a lucide não traz o mark novo; SVG inline do logo oficial. */
 export function XIcon({ className }: { className?: string }) {
   return (
@@ -155,6 +158,9 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
   const riskSpec = FARM_RISK[risk];
   const showBadge = hasRadar && hasRiskBadge(risk);
   const medals = (kol.medals ?? []).slice(0, MAX_MEDALS);
+  // Com a linha de números, o espaço interno aperta um pouco (py-4/py-3 em vez
+  // de py-5/p-4) para o card crescer só ~18px. Sem ela, nada muda.
+  const rowPad = hasRadar ? "px-4 py-3" : "p-4";
   const avatar = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -219,7 +225,12 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
       )}
 
       {/* Perfil: avatar + nome + squad */}
-      <div className="relative flex flex-col items-center gap-4 px-4 py-5">
+      <div
+        className={cn(
+          "relative flex flex-col items-center px-4",
+          hasRadar ? "gap-3 py-4" : "gap-4 py-5",
+        )}
+      >
         {/* O invólucro só existe quando há selo: sem ele o avatar é filho
             direto, como sempre foi. */}
         {showBadge ? (
@@ -248,7 +259,7 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
       <div className={cn("h-0.5 w-full shrink-0 rounded-[32px] bg-linear-to-r", tier.bar)} />
 
       {/* Nível + nº de carteiras */}
-      <div className="flex items-center border-b border-gray-6 p-4">
+      <div className={cn("flex items-center border-b border-gray-6", rowPad)}>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
           <p className="text-xs font-medium text-gray-11">Level</p>
           <TierPill tier={tier} />
@@ -266,33 +277,33 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
           Sem valor aparece "—" (apagado), nunca zero: zero seria um resultado. */}
       {hasRadar && (
         <div className="grid grid-cols-3 border-b border-gray-6">
-          <div className="flex min-w-0 flex-col gap-1.5 py-3 pl-4 pr-2">
-            <p className="text-xs font-medium text-gray-11">30D PnL</p>
+          <div className="flex min-w-0 flex-col gap-1 py-2 pl-4 pr-2">
+            <p className={STAT_LABEL}>30D PnL</p>
             <p
               className={cn(
-                "whitespace-nowrap text-sm font-semibold leading-[1.1] tabular-nums",
+                "whitespace-nowrap text-sm font-semibold leading-none tabular-nums",
                 pnlColor(kol.pnl30d),
               )}
             >
               {money(kol.pnl30d)}
             </p>
           </div>
-          <div className="flex min-w-0 flex-col gap-1.5 border-l border-gray-6 px-3 py-3">
-            <p className="text-xs font-medium text-gray-11">Win rate</p>
+          <div className="flex min-w-0 flex-col gap-1 border-l border-gray-6 px-3 py-2">
+            <p className={STAT_LABEL}>Win rate</p>
             <p
               className={cn(
-                "whitespace-nowrap text-sm font-semibold leading-[1.1] tabular-nums",
+                "whitespace-nowrap text-sm font-semibold leading-none tabular-nums",
                 kol.winRate == null ? "text-gray-9" : "text-gray-12",
               )}
             >
               {pct(kol.winRate)}
             </p>
           </div>
-          <div className="flex min-w-0 flex-col gap-1.5 border-l border-gray-6 py-3 pl-3 pr-2">
-            <p className="text-xs font-medium text-gray-11">Farm risk</p>
+          <div className="flex min-w-0 flex-col gap-1 border-l border-gray-6 py-2 pl-3 pr-2">
+            <p className={STAT_LABEL}>Farm risk</p>
             <p
               className={cn(
-                "flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold leading-[1.1]",
+                "flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold leading-none",
                 riskSpec.text,
               )}
             >
@@ -306,7 +317,7 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
       )}
 
       {/* Trader types + X */}
-      <div className="flex items-center justify-between gap-2 p-4">
+      <div className={cn("flex items-center justify-between gap-2", rowPad)}>
         <div className="flex min-w-0 items-center gap-1">
           {shown.length > 0 ? (
             <>
