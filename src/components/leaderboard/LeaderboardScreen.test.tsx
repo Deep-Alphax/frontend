@@ -19,7 +19,7 @@ vi.mock("@/lib/api/leaderboard", async (importOriginal) => {
 });
 vi.mock("@/lib/api/walletReader");
 vi.mock("@/components/home/Topbar", () => ({ Topbar: () => <header /> }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/wallet-reader/leaderboard" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/wallet-reader/trench-board" }));
 vi.mock("@/lib/walletReader/useScans", () => ({
   useScans: vi.fn(() => ({ scans: {}, runScan: vi.fn() })),
   useKolScans: vi.fn(() => []),
@@ -92,7 +92,7 @@ describe("LeaderboardScreen", () => {
   it("mostra hero, frase em destaque, números da foto e a 1ª página de traders", async () => {
     renderWithQuery(<LeaderboardScreen />);
 
-    expect(screen.getByRole("heading", { name: "Leaderboard" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Trench Board" })).toBeInTheDocument();
     expect(screen.getByText("Not by last month's PnL. No trader is a guarantee.")).toBeInTheDocument();
     expect(await screen.findByText("Trader 1")).toBeInTheDocument();
     expect(screen.getByText(/Updated daily · Nov 28, 2026, 06:00 UTC/)).toBeInTheDocument();
@@ -278,7 +278,7 @@ describe("LeaderboardScreen", () => {
 
     expect(screen.queryByRole("checkbox", { name: /Select the wallets/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Wallets/ }));
-    expect(await screen.findByText("See the 1,900 wallets on the leaderboard")).toBeInTheDocument();
+    expect(await screen.findByText("See the 1,900 wallets on the Trench Board")).toBeInTheDocument();
     expect(screen.getByText("Wallets, sidewallets and copytraders are part of the Pro plan.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Upgrade to Pro/ })).toHaveAttribute("href", "/plans");
     expect(getWallets).not.toHaveBeenCalled();

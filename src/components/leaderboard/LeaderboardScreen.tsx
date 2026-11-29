@@ -262,7 +262,7 @@ export function LeaderboardScreen() {
                 className="bg-clip-text font-display text-[32px] font-semibold leading-[1.1] tracking-[1px] whitespace-nowrap text-transparent"
                 style={{ backgroundImage: TITLE_GRADIENT }}
               >
-                Leaderboard
+                Trench Board
               </h1>
               <p className="text-sm leading-[1.5] text-gray-11">
                 Ranked by on-chain tier, then score: track record, reach and how safe they are to follow.
@@ -313,7 +313,7 @@ export function LeaderboardScreen() {
             ) : (
               <>
                 <p className="text-sm text-gray-11">
-                  {getApiErrorMessage(overview.error, "Could not load the leaderboard.")}
+                  {getApiErrorMessage(overview.error, "Could not load the Trench Board.")}
                 </p>
                 <button
                   type="button"
@@ -451,8 +451,8 @@ export function LeaderboardScreen() {
                 <ProLock
                   title={
                     snapshot?.wallets
-                      ? `See the ${snapshot.wallets.toLocaleString("en-US")} wallets on the leaderboard`
-                      : "See the wallets on the leaderboard"
+                      ? `See the ${snapshot.wallets.toLocaleString("en-US")} wallets on the Trench Board`
+                      : "See the wallets on the Trench Board"
                   }
                   detail="Wallets, sidewallets and copytraders are part of the Pro plan."
                 />

@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
  */
 const TABS = [
   { href: "/wallet-reader", label: "KOLs" },
-  { href: "/wallet-reader/leaderboard", label: "Leaderboard" },
+  { href: "/wallet-reader/trench-board", label: "Trench Board" },
   { href: "/wallet-reader/ranking", label: "Deep Ranking" },
 ] as const;
 
