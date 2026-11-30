@@ -196,3 +196,33 @@ export async function getLeaderboardSuggestions(): Promise<{ rows: LeaderboardSu
   );
   return data;
 }
+
+// ── Coletor diário (admin) ──────────────────────────────────────────────────
+
+export type CollectorRunStatus = "ok" | "gmgn_failed" | "config" | "base_invalid" | "too_large" | "error";
+
+/** GET /api/v1/leaderboard/admin/collector — estado do coletor que roda na API. */
+export interface CollectorStatus {
+  /** Cron diário ligado (LEADERBOARD_COLLECTOR_ENABLED=true). */
+  enabled: boolean;
+  /** Chaves da GMGN presentes no servidor. */
+  configured: boolean;
+  running: boolean;
+  lastRunAt: string | null;
+  lastStatus: CollectorRunStatus | null;
+  lastMessage: string | null;
+  lastDurationMs: number | null;
+}
+
+export const LEADERBOARD_COLLECTOR_KEY = ["leaderboard", "collector"] as const;
+
+export async function getCollectorStatus(): Promise<CollectorStatus> {
+  const { data } = await api.get<CollectorStatus>("/api/v1/leaderboard/admin/collector");
+  return data;
+}
+
+/** POST /api/v1/leaderboard/admin/collector/run — dispara em segundo plano. */
+export async function runCollector(): Promise<{ started: boolean }> {
+  const { data } = await api.post<{ started: boolean }>("/api/v1/leaderboard/admin/collector/run");
+  return data;
+}
