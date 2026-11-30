@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
-  Copy,
   Download,
   FileSearch,
   LayoutGrid,
@@ -13,6 +12,7 @@ import {
   QrCode,
   Search,
   SlidersHorizontal,
+  SquareCheck,
   Star,
   Upload,
   Users,
@@ -41,29 +41,14 @@ import { FARM_RISK, FARM_RISK_ORDER, type FarmRisk } from "@/lib/walletReader/pr
 import type { KolIndexParams } from "@/lib/api/walletReader";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { backupFilename, KolBackupError, parseKolBackup } from "@/lib/walletReader/backup";
+import {
+  SELECT_ALL_CONFIRM_ABOVE,
+  countDistinctWallets,
+  downloadFile,
+  type SelectedWallet,
+} from "@/lib/walletReader/exportWallets";
+import { WalletSelectionBar } from "@/components/walletReader/WalletSelectionBar";
 import toast from "react-hot-toast";
-
-/**
- * Baixa `data` como arquivo. O link entra no DOM (o Firefox ignora `click()`
- * em âncora solta) e o blob só é revogado DEPOIS do clique ser processado —
- * revogar na mesma volta do event loop cancelava o download em alguns
- * navegadores, e o "Exportar" parecia não fazer nada.
- */
-function downloadFile(filename: string, data: string, mime: string) {
-  const url = URL.createObjectURL(new Blob([data], { type: mime }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** Chave de seleção de carteira (kolId|address). `squads` viaja junto porque a
- * tela não carrega mais o KOL inteiro — só a página que está mostrando. */
-type SelWallet = { kolId: string; address: string; name: string; squads: string[] };
 
 type SortMode = "relevance" | "name" | "wallets" | "tier" | "pnl" | "winRate";
 
@@ -222,7 +207,9 @@ export function WalletReaderScreen() {
   const [squadsOpen, setSquadsOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selected, setSelected] = useState<Map<string, SelWallet>>(() => new Map());
+  // Chave kolId|address. `squads` viaja junto porque a tela não carrega mais o
+  // KOL inteiro — só a página que está mostrando.
+  const [selected, setSelected] = useState<Map<string, SelectedWallet>>(() => new Map());
   const importRef = useRef<HTMLInputElement | null>(null);
 
   // Busca com debounce: cada tecla agora seria uma consulta ao servidor.
@@ -272,6 +259,7 @@ export function WalletReaderScreen() {
     importBackup,
     importing,
     reset,
+    walletsLocked,
   } = index;
 
   const toggle = (set: Set<string>, setter: (s: Set<string>) => void, key: string) => {
@@ -319,19 +307,43 @@ export function WalletReaderScreen() {
     setOpenId(ids[(i + dir + ids.length) % ids.length]);
   };
 
-  /** Payload das carteiras selecionadas no formato do wallets.txt (com grupos). */
-  const buildSelectionPayload = () => {
-    const arr = Array.from(selected.values()).map(({ address, name, squads: sq }) => ({
-      trackedWalletAddress: address,
-      name,
-      emoji: "🔔",
-      alertsOnToast: true,
-      alertsOnBubble: true,
-      alertsOnFeed: true,
-      groups: Array.from(new Set(["Main", ...sq])),
-      sound: "default",
-    }));
-    return JSON.stringify(arr, null, 2);
+  /**
+   * Marca TODAS as carteiras do recorte atual. Usa a rota de backup (a mesma
+   * do "Export backup", com os filtros da tela): a grade só tem a página que
+   * está mostrando, e os endereços nem vêm na listagem.
+   */
+  const [selectingAll, setSelectingAll] = useState(false);
+  const onSelectAllInFilter = async () => {
+    setSelectingAll(true);
+    try {
+      const backup = await exportBackup(params);
+      const picked: SelectedWallet[] = [];
+      for (const k of backup.kols ?? []) {
+        for (const w of k.wallets ?? []) {
+          picked.push({ kolId: k.id, address: w.address, name: w.name, squads: k.squads ?? [] });
+        }
+      }
+      const n = countDistinctWallets(picked);
+      if (n === 0) {
+        toast.error("No wallets in the current filters.");
+        return;
+      }
+      if (
+        n > SELECT_ALL_CONFIRM_ABOVE &&
+        !window.confirm(`Select ${n.toLocaleString("en-US")} wallets from the current filters?`)
+      )
+        return;
+      setSelected((prev) => {
+        const next = new Map(prev);
+        for (const p of picked) next.set(p.kolId + "|" + p.address, p);
+        return next;
+      });
+      toast.success(`Selected ${n.toLocaleString("en-US")} wallet${n !== 1 ? "s" : ""}.`);
+    } catch (e) {
+      toast.error(getApiErrorMessage(e, "Could not load the wallets of these filters."));
+    } finally {
+      setSelectingAll(false);
+    }
   };
 
   const [exporting, setExporting] = useState(false);
@@ -575,6 +587,18 @@ export function WalletReaderScreen() {
               <h1 className="text-base text-gray-11 tabular-nums">
                 {total.toLocaleString("en-US")} KOLs
               </h1>
+              {/* Quem não vê carteiras (FREE) não seleciona nem exporta. */}
+              {!walletsLocked && total > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void onSelectAllInFilter()}
+                  disabled={selectingAll}
+                  className="flex h-10 items-center gap-1.5 rounded-lg border border-gray-6 bg-gray-2 px-3 text-sm font-medium text-gray-11 transition-colors hover:border-gray-8 hover:text-gray-12 disabled:opacity-50"
+                >
+                  <SquareCheck className="size-4" strokeWidth={1.75} />
+                  {selectingAll ? "Selecting..." : "Select all in this filter"}
+                </button>
+              )}
               <div className="flex items-center gap-2.5">
                 <div className="relative">
                   <Search
@@ -647,35 +671,7 @@ export function WalletReaderScreen() {
         </main>
       </div>
 
-      {selected.size > 0 && (
-        <div className="z-40 flex flex-wrap items-center gap-3 border-t border-gray-6 bg-gray-2/95 px-6 py-3 backdrop-blur">
-          <span className="text-sm font-medium text-gray-12">
-            {selected.size} wallet{selected.size !== 1 ? "s" : ""} selected
-          </span>
-          <div className="flex-1" />
-          <button
-            type="button"
-            onClick={() => setSelected(new Map())}
-            className="rounded-lg border border-gray-6 bg-gray-3 px-3 py-1.5 text-sm font-medium text-gray-11 transition-colors hover:text-gray-12"
-          >
-            Clear
-          </button>
-          <button
-            type="button"
-            onClick={() => navigator.clipboard?.writeText(buildSelectionPayload())}
-            className="flex items-center gap-1.5 rounded-lg border border-gray-6 bg-gray-3 px-3 py-1.5 text-sm font-semibold text-gray-12 transition-colors hover:bg-gray-4"
-          >
-            <Copy className="size-4" strokeWidth={1.75} /> Copy
-          </button>
-          <button
-            type="button"
-            onClick={() => downloadFile("selected-wallets.txt", buildSelectionPayload(), "text/plain")}
-            className="flex items-center gap-1.5 rounded-lg bg-principal-9 px-3 py-1.5 text-sm font-semibold text-gray-1 transition-colors hover:bg-principal-10"
-          >
-            <Download className="size-4" strokeWidth={2} /> Export
-          </button>
-        </div>
-      )}
+      <WalletSelectionBar selected={selected.values()} onClear={() => setSelected(new Map())} />
 
       {openId && (
         <KolProfileModal
