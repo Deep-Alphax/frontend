@@ -5,9 +5,13 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/cn";
 
-/** Abas da área de KOLs (Figma "Navegação KOLs / Deep Ranking", 1474:58727). */
+/**
+ * Abas da área de KOLs (Figma "Navegação KOLs / Deep Ranking", 1474:58727).
+ * O Leaderboard (leitura on-chain diária) fica entre as duas.
+ */
 const TABS = [
   { href: "/wallet-reader", label: "KOLs" },
+  { href: "/wallet-reader/trench-board", label: "Trench Board" },
   { href: "/wallet-reader/ranking", label: "Deep Ranking" },
 ] as const;
 

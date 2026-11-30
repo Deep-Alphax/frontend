@@ -280,6 +280,30 @@ export function traitIcon(id: string): LucideIcon {
   return hasOwn(TRAITS, id) ? TRAITS[id].Icon : Award;
 }
 
+/**
+ * Ícone de um trait pelo NOME lucide ("rocket", "spray-can"…), que é como o
+ * Leaderboard recebe os traits. São os mesmos ícones da tabela acima; nome
+ * desconhecido cai no ícone neutro (nada de carregar a lucide inteira).
+ */
+const TRAIT_ICON_BY_NAME: Record<string, LucideIcon> = {
+  rocket: Rocket,
+  gem: Gem,
+  hourglass: Hourglass,
+  crosshair: Crosshair,
+  trophy: Trophy,
+  users: Users,
+  repeat: Repeat,
+  zap: Zap,
+  "spray-can": SprayCan,
+  factory: Factory,
+  "dice-5": Dice5,
+  bot: Bot,
+};
+
+export function traitIconByName(name: string): LucideIcon {
+  return hasOwn(TRAIT_ICON_BY_NAME, name) ? TRAIT_ICON_BY_NAME[name] : Award;
+}
+
 /** Nome do trait; id desconhecido aparece como veio (melhor que esconder). */
 export function traitLabel(id: string): string {
   return hasOwn(TRAITS, id) ? TRAITS[id].label : id;
@@ -296,6 +320,9 @@ const ATTRIBUTES: Record<string, { label: string; short: string }> = {
   bag: { label: "Bag size", short: "Bag" },
   activity: { label: "Activity", short: "Activity" },
   reach: { label: "Followers", short: "Reach" },
+  // Componentes da nota do Leaderboard (`breakdown[].key`).
+  track: { label: "Track record", short: "Record" },
+  motion: { label: "Motion & reach", short: "Motion" },
 };
 
 /** Rótulo (barras) e rótulo curto (pontas do radar) de um atributo. */
