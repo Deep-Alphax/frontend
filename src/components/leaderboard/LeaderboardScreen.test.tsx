@@ -107,20 +107,49 @@ describe("LeaderboardScreen", () => {
     expect(screen.getByText("Showing 25 of 60")).toBeInTheDocument();
   });
 
-  it("'Load 25 more' pede a próxima página ao servidor e some no fim", async () => {
-    const user = userEvent.setup();
-    renderWithQuery(<LeaderboardScreen />);
-    await screen.findByText("Trader 1");
+  it("rolar até o fim carrega a próxima página (sem botão) e a sentinela some no fim", async () => {
+    // IntersectionObserver controlável: `scrollToEnd()` simula a sentinela à vista.
+    // Só a sentinela do Trench Board conta (outras listas da página também observam).
+    const observers = new Map<IntersectionObserverCallback, Element>();
+    const sentinels = () =>
+      [...observers].filter(([, el]) => el.getAttribute("data-testid") === "leaderboard-sentinel");
+    class IO {
+      constructor(private readonly cb: IntersectionObserverCallback) {}
+      observe(el: Element) {
+        observers.set(this.cb, el);
+      }
+      disconnect() {
+        observers.delete(this.cb);
+      }
+      unobserve() {}
+      takeRecords() {
+        return [];
+      }
+    }
+    vi.stubGlobal("IntersectionObserver", IO);
+    const scrollToEnd = () =>
+      sentinels().forEach(([cb]) =>
+        cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver),
+      );
+    try {
+      renderWithQuery(<LeaderboardScreen />);
+      await screen.findByText("Trader 1");
+      expect(screen.queryByRole("button", { name: /Load \d+ more/ })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Load 25 more" }));
-    await waitFor(() => expect(bodyRows()).toHaveLength(50));
-    expect(lastTradersQuery()).toMatchObject({ offset: 25, limit: 25 });
+      await waitFor(() => expect(sentinels()).toHaveLength(1));
+      scrollToEnd();
+      await waitFor(() => expect(bodyRows()).toHaveLength(50));
+      expect(lastTradersQuery()).toMatchObject({ offset: 25, limit: 25 });
 
-    await user.click(screen.getByRole("button", { name: "Load 25 more" }));
-    await waitFor(() => expect(bodyRows()).toHaveLength(60));
-    expect(lastTradersQuery()).toMatchObject({ offset: 50, limit: 25 });
-    expect(screen.queryByRole("button", { name: "Load 25 more" })).not.toBeInTheDocument();
-    expect(screen.getByText("Showing 60 of 60")).toBeInTheDocument();
+      await waitFor(() => expect(sentinels()).toHaveLength(1));
+      scrollToEnd();
+      await waitFor(() => expect(bodyRows()).toHaveLength(60));
+      expect(lastTradersQuery()).toMatchObject({ offset: 50, limit: 25 });
+      expect(screen.queryByTestId("leaderboard-sentinel")).not.toBeInTheDocument();
+      expect(screen.getByText("Showing 60 of 60")).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("filtros, ordenação e busca viram parâmetros da consulta (sem o @)", async () => {

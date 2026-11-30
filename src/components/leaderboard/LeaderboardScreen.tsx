@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, Search, ShieldAlert, Users, Wallet } from "lucide-react";
 
@@ -15,7 +15,6 @@ import {
   type LeaderboardWalletSort,
 } from "@/lib/api/leaderboard";
 import {
-  LEADERBOARD_PAGE,
   useLeaderboardOverview,
   useLeaderboardTraders,
   useLeaderboardWallets,
@@ -154,6 +153,24 @@ export function LeaderboardScreen() {
   const total = active.data?.pages[0]?.total ?? 0;
   const shown = isT ? traderRows.length : walletRows.length;
   const tableLoading = active.isPending || active.isPlaceholderData;
+
+  // Rolagem infinita: a sentinela no fim da tabela pede a próxima página antes
+  // de o usuário chegar ao fim (600px de folga). Recria o observer quando a
+  // página chega, para disparar de novo se a sentinela continuar à vista.
+  const sentinel = useRef<HTMLDivElement | null>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = active;
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void fetchNextPage();
+      },
+      { rootMargin: "600px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, view]);
 
   // ── Seleção ────────────────────────────────────────────────────────────────
 
@@ -483,21 +500,21 @@ export function LeaderboardScreen() {
             )}
 
             {!(view === "wallets" && walletsTabLocked) && !tableLoading && total > 0 && (
-              <div className="flex items-center justify-between px-6 py-4 text-xs text-gray-11">
-                <span>
-                  Showing {shown.toLocaleString("en-US")} of {total.toLocaleString("en-US")}
-                </span>
-                {active.hasNextPage && (
-                  <button
-                    type="button"
-                    onClick={() => void active.fetchNextPage()}
-                    disabled={active.isFetchingNextPage}
-                    className="h-9 rounded-lg border border-gray-6 bg-gray-2 px-4 text-sm font-medium text-gray-12 transition-colors hover:border-gray-8 disabled:opacity-60"
-                  >
-                    {active.isFetchingNextPage ? "Loading…" : `Load ${LEADERBOARD_PAGE} more`}
-                  </button>
+              <>
+                {/* Próxima página chegando: linhas fantasmas no formato da tabela. */}
+                {isFetchingNextPage && (
+                  <div className="flex flex-col gap-2 px-6 py-3" aria-hidden>
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <Skeleton key={i} className="h-12 w-full rounded-lg" />
+                    ))}
+                  </div>
                 )}
-              </div>
+                {/* Sentinela da rolagem infinita: só existe enquanto houver mais. */}
+                {hasNextPage && <div ref={sentinel} data-testid="leaderboard-sentinel" className="h-px" />}
+                <div className="px-6 py-4 text-xs text-gray-11">
+                  Showing {shown.toLocaleString("en-US")} of {total.toLocaleString("en-US")}
+                </div>
+              </>
             )}
           </>
         )}
