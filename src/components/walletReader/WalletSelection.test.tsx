@@ -117,11 +117,37 @@ describe("Índice — 'Select all in this filter'", () => {
     confirm.mockRestore();
   });
 
-  it("FREE (wallets travadas): o botão nem aparece", async () => {
-    vi.mocked(api.getKolIndex).mockImplementation(async () => page({ walletsLocked: true }));
+  it("FREE só com KOLs do PRO (cadeado): o botão nem aparece", async () => {
+    vi.mocked(api.getKolIndex).mockImplementation(async () =>
+      page({
+        walletsLocked: true,
+        items: [
+          item({ id: "locked-aaa", name: "PRO KOL", locked: true, access: "PRO", walletCount: 0 }),
+          item({ id: "locked-bbb", name: "PRO KOL", locked: true, access: "PRO", walletCount: 0 }),
+        ],
+      }),
+    );
+    renderWithQuery(<WalletReaderScreen />);
+    expect(await screen.findAllByText("PRO KOL")).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Become PRO" })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Select all in this filter" })).not.toBeInTheDocument();
+  });
+
+  it("FREE com um KOL liberado: card normal, cadeado nos outros e o botão aparece", async () => {
+    vi.mocked(api.getKolIndex).mockImplementation(async () =>
+      page({
+        walletsLocked: true,
+        items: [
+          item({ id: "k1", name: "Ansem", access: "FREE", walletsLocked: false }),
+          item({ id: "locked-bbb", name: "PRO KOL", locked: true, access: "PRO", walletCount: 0 }),
+        ],
+      }),
+    );
     renderWithQuery(<WalletReaderScreen />);
     await screen.findByText("Ansem");
-    expect(screen.queryByRole("button", { name: "Select all in this filter" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Ansem" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open PRO KOL" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Select all in this filter" })).toBeInTheDocument();
   });
 });
 

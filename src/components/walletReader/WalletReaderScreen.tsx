@@ -35,7 +35,7 @@ import { useKolIndex } from "@/lib/walletReader/useKolIndex";
 import { KolProfileModal } from "@/components/walletReader/KolProfileModal";
 import { SquadsManagerModal } from "@/components/walletReader/SquadsManagerModal";
 import { AddKolModal } from "@/components/walletReader/AddKolModal";
-import { KolCard } from "@/components/walletReader/KolCard";
+import { KolCard, LockedKolCard } from "@/components/walletReader/KolCard";
 import { KOL_TIERS, KOL_TYPES } from "@/lib/walletReader/types";
 import { FARM_RISK, FARM_RISK_ORDER, type FarmRisk } from "@/lib/walletReader/profile";
 import type { KolIndexParams } from "@/lib/api/walletReader";
@@ -300,8 +300,9 @@ export function WalletReaderScreen() {
   };
 
   const stepProfile = (dir: 1 | -1) => {
-    if (!openId || items.length === 0) return;
-    const ids = items.map((s) => s.id);
+    // card com cadeado não abre: as setas do perfil pulam por cima dele
+    const ids = items.filter((s) => !s.locked).map((s) => s.id);
+    if (!openId || ids.length === 0) return;
     let i = ids.indexOf(openId);
     if (i === -1) i = 0;
     setOpenId(ids[(i + dir + ids.length) % ids.length]);
@@ -587,8 +588,9 @@ export function WalletReaderScreen() {
               <h1 className="text-base text-gray-11 tabular-nums">
                 {total.toLocaleString("en-US")} KOLs
               </h1>
-              {/* Quem não vê carteiras (FREE) não seleciona nem exporta. */}
-              {!walletsLocked && total > 0 && (
+              {/* PRO seleciona tudo; quem não é PRO seleciona as carteiras dos
+                  KOLs liberados (o servidor só devolve as abertas). */}
+              {total > 0 && (!walletsLocked || items.some((s) => !s.locked)) && (
                 <button
                   type="button"
                   onClick={() => void onSelectAllInFilter()}
@@ -645,9 +647,13 @@ export function WalletReaderScreen() {
             ) : (
               <>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
-                  {items.map((s) => (
-                    <KolCard key={s.id} kol={s} onOpen={() => setOpenId(s.id)} />
-                  ))}
+                  {items.map((s) =>
+                    s.locked ? (
+                      <LockedKolCard key={s.id} relevance={s.relevance} />
+                    ) : (
+                      <KolCard key={s.id} kol={s} onOpen={() => setOpenId(s.id)} />
+                    ),
+                  )}
                 </div>
                 {/* Gatilho da próxima página — só existe enquanto houver mais. */}
                 {/* Gatilho da próxima página — só existe enquanto houver mais. */}

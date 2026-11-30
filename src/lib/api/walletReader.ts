@@ -1,5 +1,5 @@
 import { api } from "@/lib/api/client";
-import type { KolState, ScanResult, ScanSummary, WalletRef } from "@/lib/walletReader/types";
+import type { KolAccess, KolState, ScanResult, ScanSummary, WalletRef } from "@/lib/walletReader/types";
 import type { FarmRisk, KolRadarSummary } from "@/lib/walletReader/profile";
 import type { KolImportPayload } from "@/lib/walletReader/backup";
 
@@ -27,6 +27,8 @@ export interface KolPresetEntry {
   fomoHandle: string;
   notes: string;
   avatar: string | null;
+  /** Quem vê: PRO (padrão) ou FREE (liberado por inteiro). Ausente num backend antigo. */
+  access?: KolAccess;
 }
 
 /** O preset como o admin vê (inclui os removidos). */
@@ -99,7 +101,10 @@ export interface KolIndexPage {
   viewCounts: Record<string, number>;
   /** Todo squad visível ao usuário — do preset e da conta —, ordenado. */
   squads: string[];
-  /** `true` no FREE: carteiras dos KOLs (e busca por endereço) são do Pro. */
+  /**
+   * `true` para quem não é PRO: KOLs do PRO vêm com cadeado (o que está aberto
+   * vem por item, em `locked`/`walletsLocked`).
+   */
   walletsLocked?: boolean;
 }
 
@@ -142,6 +147,7 @@ export type KolPresetPatch = Partial<
     | "fomoHandle"
     | "notes"
     | "avatar"
+    | "access"
   >
 >;
 
@@ -306,12 +312,15 @@ export interface KolPresetAdminPage {
  */
 export async function getKolPresetAdmin(params: {
   search?: string;
+  /** Só os liberados (FREE) ou só os do PRO; ausente = todos. */
+  access?: KolAccess;
   limit?: number;
   offset?: number;
 } = {}): Promise<KolPresetAdminPage> {
   const { data } = await api.get<KolPresetAdminPage>("/api/v1/wallet-reader/admin/kols", {
     params: {
       search: params.search || undefined,
+      access: params.access,
       limit: params.limit,
       offset: params.offset,
     },

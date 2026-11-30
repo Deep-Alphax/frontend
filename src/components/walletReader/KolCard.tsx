@@ -1,6 +1,8 @@
 "use client";
 
 import { createElement } from "react";
+import Link from "next/link";
+import { Lock } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { KOL_TYPE_MAP, avatarSrc, tierFor, type TierSpec } from "@/lib/walletReader/types";
@@ -99,6 +101,54 @@ export function FarmRiskBadge({
  */
 export function TraitIcon({ id, className }: { id: string; className?: string }) {
   return createElement(traitIcon(id), { className, strokeWidth: 2, "aria-hidden": true });
+}
+
+/**
+ * KOL do PRO visto por quem não é PRO (decisão 2026-11-30). O servidor manda só
+ * o nível — nome, foto, números e carteiras nem saem de lá —, então o "borrado"
+ * é conteúdo genérico desfocado: não há dado real escondido no HTML.
+ */
+export function LockedKolCard({ relevance }: { relevance: number }) {
+  const tier = tierFor(relevance);
+  return (
+    <article
+      className={cn("group relative isolate flex flex-col overflow-hidden rounded-lg border", tier.card)}
+      aria-label={`${tier.label} KOL — available on PRO`}
+    >
+      <div aria-hidden className="flex select-none flex-col blur-[6px]">
+        <div className="flex flex-col items-center gap-4 px-4 py-5">
+          <div className={cn("size-16 rounded-full border-2 bg-gray-6", tier.ring)} />
+          <div className="flex w-full flex-col items-center gap-3">
+            <p className="text-lg font-semibold leading-[1.1] text-gray-12">Hidden trader</p>
+            <p className="text-sm font-medium text-gray-11">Squad · Squad</p>
+          </div>
+        </div>
+        <div className={cn("h-0.5 w-full bg-linear-to-r", tier.bar)} />
+        <div className="grid grid-cols-3 border-b border-gray-6 px-4 py-3 text-sm font-semibold text-gray-12">
+          <span>$00.0K</span>
+          <span>00%</span>
+          <span>Low</span>
+        </div>
+        <div className="flex gap-1 px-4 py-3">
+          <span className="rounded-[32px] border border-gray-6 bg-gray-3 px-3 py-2 text-sm text-gray-11">Trencher</span>
+        </div>
+      </div>
+      {/* Sobreposição: o nível (o único dado que vem) + chamada para o PRO. */}
+      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-gray-1/40 p-4 text-center">
+        <TierPill tier={tier} />
+        <span className="inline-flex items-center gap-1.5 rounded-[32px] border border-principal-9/40 bg-principal-9/10 px-3 py-1 text-xs font-semibold text-principal-11">
+          <Lock className="size-3.5" strokeWidth={2} aria-hidden /> PRO KOL
+        </span>
+        <p className="text-sm text-gray-11">Unlock this trader, the numbers and the wallets.</p>
+        <Link
+          href="/plans"
+          className="inline-flex h-9 items-center justify-center rounded-lg bg-principal-9 px-4 text-sm font-semibold text-gray-1 transition-colors hover:bg-principal-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-principal-9"
+        >
+          Become PRO
+        </Link>
+      </div>
+    </article>
+  );
 }
 
 /** O que o card precisa de um KOL — serve tanto ao índice quanto ao preset. */

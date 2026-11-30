@@ -8,7 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { Lock, LockOpen, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 
 import { getApiErrorMessage } from "@/lib/api/client";
 import {
@@ -29,6 +29,7 @@ import {
   KOL_TYPES,
   memeAvatarFor,
   tierFor,
+  type KolAccess,
   type WalletRef,
 } from "@/lib/walletReader/types";
 import { KolCard } from "@/components/walletReader/KolCard";
@@ -66,6 +67,7 @@ interface Draft {
   squads: string;
   avatar: string | null;
   wallets: WalletRef[];
+  access: KolAccess;
 }
 
 function draftFrom(k: KolPresetAdminEntry | null): Draft {
@@ -81,6 +83,8 @@ function draftFrom(k: KolPresetAdminEntry | null): Draft {
     squads: (k?.squads ?? []).join(", "),
     avatar: k?.avatar ?? null,
     wallets: k?.wallets ?? [],
+    // KOL novo nasce PRO (decisão 2026-11-30): o admin libera um a um.
+    access: k?.access ?? "PRO",
   };
 }
 
@@ -100,6 +104,7 @@ function draftToPatch(d: Draft): KolPresetPatch & { name: string } {
       .filter(Boolean),
     avatar: d.avatar,
     wallets: d.wallets,
+    access: d.access,
   };
 }
 
@@ -125,6 +130,20 @@ const inputCls =
   "h-10 w-full rounded-lg border border-gray-6 bg-gray-1 px-3 text-sm text-gray-12 outline-none placeholder:text-gray-11 focus-visible:border-secundaria-11/60";
 
 /** Formulário de um KOL do preset (criar ou editar). */
+/** Opções de acesso do KOL (o admin escolhe; padrão PRO). */
+const ACCESS_OPTIONS = [
+  { id: "PRO" as const, label: "PRO only", hint: "Free users see a locked card", Icon: Lock },
+  { id: "FREE" as const, label: "Free for everyone", hint: "Profile and wallets open", Icon: LockOpen },
+];
+
+/** Filtro de acesso da lista do admin. */
+type AccessFilter = "ALL" | KolAccess;
+const ACCESS_FILTERS: Array<{ id: AccessFilter; label: string }> = [
+  { id: "ALL", label: "All" },
+  { id: "FREE", label: "Free" },
+  { id: "PRO", label: "PRO" },
+];
+
 function KolEditor({
   open,
   editing,
@@ -239,6 +258,35 @@ function KolEditor({
             </div>
           </div>
         </div>
+
+        {/* Acesso: quem vê este KOL */}
+        <Field label="Access">
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Who can see this KOL">
+            {ACCESS_OPTIONS.map((o) => {
+              const on = d.access === o.id;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => set("access", o.id)}
+                  className={cn(
+                    "flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors",
+                    on
+                      ? "border-principal-9 bg-principal-9/10 text-gray-12"
+                      : "border-gray-6 bg-gray-2 text-gray-11 hover:border-gray-8",
+                  )}
+                >
+                  <span className="flex items-center gap-1.5 text-sm font-semibold">
+                    <o.Icon className="size-3.5" strokeWidth={2} aria-hidden /> {o.label}
+                  </span>
+                  <span className="text-xs text-gray-11">{o.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Field>
 
         {/* Relevância */}
         <Field
@@ -447,6 +495,7 @@ export function KolsAdmin() {
   const [searchInput, setSearchInput] = useState("");
   const [editing, setEditing] = useState<KolPresetListItem | null>(null);
   const [creating, setCreating] = useState(false);
+  const [accessFilter, setAccessFilter] = useState<AccessFilter>("ALL");
 
   // Busca com debounce — agora cada tecla seria uma consulta ao banco.
   const [search, setSearch] = useState("");
@@ -457,9 +506,14 @@ export function KolsAdmin() {
 
   const { data, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteQuery({
-      queryKey: [...KOL_PRESET_ADMIN_KEY, search],
+      queryKey: [...KOL_PRESET_ADMIN_KEY, search, accessFilter],
       queryFn: ({ pageParam }) =>
-        getKolPresetAdmin({ search, offset: pageParam, limit: PAGE }),
+        getKolPresetAdmin({
+          search,
+          access: accessFilter === "ALL" ? undefined : accessFilter,
+          offset: pageParam,
+          limit: PAGE,
+        }),
       initialPageParam: 0,
       getNextPageParam: (
         last: KolPresetAdminPage,
@@ -523,6 +577,17 @@ export function KolsAdmin() {
     onError: (e) => toast.error(getApiErrorMessage(e, "Could not restore.")),
   });
 
+  // Troca rápida FREE ⇄ PRO direto no card, sem abrir o editor.
+  const accessMut = useMutation({
+    mutationFn: ({ id, access }: { id: string; access: KolAccess; name: string }) =>
+      updateKolPreset(id, { access }),
+    onSuccess: (_r, v) => {
+      afterWrite();
+      toast.success(v.access === "FREE" ? `${v.name} is now free for everyone.` : `${v.name} is now PRO only.`);
+    },
+    onError: (e) => toast.error(getApiErrorMessage(e, "Could not change the access.")),
+  });
+
   // Próxima página por sentinela no fim da grade (mesmo padrão do /wallet-reader).
   // A grade não é virtualizada: o card do Figma tem altura variável e a página
   // do backend (60) já limita o que entra no DOM de uma vez.
@@ -567,7 +632,9 @@ export function KolsAdmin() {
         <p className="text-sm text-gray-11">
           This is the list <b className="text-gray-12">every</b> user sees. Each
           user can edit a KOL on their own account — that edit beats the preset
-          for them only.
+          for them only. KOLs are <b className="text-gray-12">PRO only</b> by
+          default: free users see a locked card until you set a KOL as{" "}
+          <b className="text-gray-12">Free</b>.
         </p>
       </header>
 
@@ -594,10 +661,31 @@ export function KolsAdmin() {
         </button>
       </div>
 
-      <p className="text-xs text-gray-11 tabular-nums">
-        {total.toLocaleString("en-US")} KOLs in preset
-        {filtered.length < total && ` · ${filtered.length} loaded`}
-      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex gap-1" role="radiogroup" aria-label="Filter by access">
+          {ACCESS_FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              role="radio"
+              aria-checked={accessFilter === f.id}
+              onClick={() => setAccessFilter(f.id)}
+              className={cn(
+                "rounded-[32px] border px-3 py-1 text-xs font-medium transition-colors",
+                accessFilter === f.id
+                  ? "border-principal-9 bg-principal-9/10 text-gray-12"
+                  : "border-gray-6 text-gray-11 hover:border-gray-8",
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-gray-11 tabular-nums">
+          {total.toLocaleString("en-US")} KOLs in preset
+          {filtered.length < total && ` · ${filtered.length} loaded`}
+        </p>
+      </div>
 
       {isPending ? (
         <SkeletonGroup className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
@@ -624,6 +712,36 @@ export function KolsAdmin() {
                         className="rounded-lg border border-gray-6 bg-gray-3 px-3 py-1.5 text-xs font-medium text-gray-12 transition-colors hover:bg-gray-4"
                       >
                         Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          accessMut.mutate({
+                            id: k.id,
+                            name: k.name,
+                            access: (k.access ?? "PRO") === "PRO" ? "FREE" : "PRO",
+                          })
+                        }
+                        disabled={accessMut.isPending}
+                        title={
+                          (k.access ?? "PRO") === "PRO"
+                            ? "PRO only — click to make it free for everyone"
+                            : "Free for everyone — click to make it PRO only"
+                        }
+                        aria-label={`${k.name}: ${(k.access ?? "PRO") === "PRO" ? "PRO only" : "free"}. Toggle access`}
+                        className={cn(
+                          "flex items-center gap-1 rounded-[32px] border px-2 py-1 text-xs font-semibold transition-colors disabled:opacity-50",
+                          (k.access ?? "PRO") === "PRO"
+                            ? "border-principal-9/40 bg-principal-9/10 text-principal-11 hover:bg-principal-9/20"
+                            : "border-green-9/40 bg-green-9/10 text-green-11 hover:bg-green-9/20",
+                        )}
+                      >
+                        {(k.access ?? "PRO") === "PRO" ? (
+                          <Lock className="size-3" strokeWidth={2} aria-hidden />
+                        ) : (
+                          <LockOpen className="size-3" strokeWidth={2} aria-hidden />
+                        )}
+                        {(k.access ?? "PRO") === "PRO" ? "PRO" : "Free"}
                       </button>
                       <span className="text-xs tabular-nums text-gray-11">
                         {k.relevance}/100

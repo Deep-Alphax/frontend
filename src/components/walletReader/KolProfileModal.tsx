@@ -27,6 +27,7 @@ import { kolDetailKey, type useKolIndex } from "@/lib/walletReader/useKolIndex";
 import { getKol, type KolOverridePatch } from "@/lib/api/walletReader";
 import { useKolScans, useScans } from "@/lib/walletReader/useScans";
 import { ProLock } from "@/components/plans/ProLock";
+import { planErrorCode } from "@/lib/billing/planErrors";
 import { dedupSquads, squadKey } from "@/lib/walletReader/squads";
 import { fileToAvatar } from "@/lib/walletReader/avatar";
 import {
@@ -305,12 +306,33 @@ interface KolProfileModalProps {
  * exibir uma contagem era metade do payload da página.
  */
 export function KolProfileModal(props: KolProfileModalProps) {
-  const { data: state } = useQuery({
+  const { data: state, error } = useQuery({
     // `kolDetailKey` para o `invalidate` das mutações alcançar esta query —
     // sem isso o modal reabre com o estado anterior ao último PATCH.
     queryKey: kolDetailKey(props.id),
     queryFn: () => getKol(props.id),
+    retry: (n, e) => planErrorCode(e) !== "PLAN_REQUIRED" && n < 2,
   });
+
+  // KOL do PRO aberto por quem não é PRO (ex.: link do Trench Board).
+  if (!state && error) {
+    return (
+      <Modal open onClose={props.onClose} title="KOL">
+        <div className="p-4">
+          {planErrorCode(error) === "PLAN_REQUIRED" ? (
+            <ProLock
+              title="This KOL is part of the PRO plan"
+              detail="Unlock the trader, the numbers, the research and the wallets."
+            />
+          ) : (
+            <p className="rounded-lg border border-gray-6 bg-gray-2 px-4 py-6 text-center text-sm text-gray-11">
+              Could not load this KOL. Try again in a moment.
+            </p>
+          )}
+        </div>
+      </Modal>
+    );
+  }
 
   if (!state) {
     return (

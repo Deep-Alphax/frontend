@@ -69,9 +69,16 @@ export interface KolState extends KolRadarSummary {
   notes: string;
   avatar: string | null;
   dismissedSidewallets: string[];
+  /** Quem vê o KOL: PRO (padrão) ou FREE (liberado por inteiro). KOL da conta = FREE. */
+  access?: KolAccess;
   /**
-   * Só no detalhe (`GET /kols/:id`): `true` no plano FREE — `wallets` vem vazia
-   * do servidor (as carteiras dos KOLs são recurso do Pro), `walletCount` não.
+   * `true` = KOL do PRO para quem não é PRO: o item é um card com cadeado (id
+   * opaco, só o nível; nome, foto, números e carteiras não vêm do servidor).
+   */
+  locked?: boolean;
+  /**
+   * `true` quando as carteiras deste KOL estão fechadas para a conta (KOL do
+   * PRO sem ser PRO). Vem por item na lista e no detalhe.
    */
   walletsLocked?: boolean;
   /**
@@ -81,6 +88,9 @@ export interface KolState extends KolRadarSummary {
    */
   profile?: KolRadarProfile | null;
 }
+
+/** Acesso de um KOL do índice (o admin escolhe; padrão PRO). */
+export type KolAccess = "FREE" | "PRO";
 
 /** Trader types (etiquetas). `hue` mantém a cor original do app. */
 export const KOL_TYPES = [

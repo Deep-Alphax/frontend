@@ -317,6 +317,9 @@ describe("KolsAdmin — todos os campos do KOL", () => {
     );
     await user.click(screen.getByRole("button", { name: "Add" }));
 
+    // Acesso: libera para todos (padrão é PRO).
+    await user.click(screen.getByRole("radio", { name: /Free for everyone/ }));
+
     return {
       name: "Ansem Novo",
       notes: "descrição nova",
@@ -329,6 +332,7 @@ describe("KolsAdmin — todos os campos do KOL", () => {
       types: ["whale"],
       avatar: null,
       wallets: [{ name: "cold", address: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM", chain: "SOLANA" }],
+      access: "FREE",
     };
   }
 
@@ -470,5 +474,27 @@ describe("KolsAdmin — todos os campos do KOL", () => {
       }),
     );
     expect(await screen.findByText("Novo KOL")).toBeInTheDocument();
+    // KOL novo nasce PRO (decisão 2026-11-30)
+    expect(vi.mocked(api.createKolPreset).mock.calls[0]?.[0]).toMatchObject({ access: "PRO" });
+  });
+
+  it("troca rápida FREE ⇄ PRO no card, sem abrir o editor", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<KolsAdmin />);
+    const chip = await screen.findByRole("button", { name: /Ansem: PRO only\. Toggle access/ });
+    await user.click(chip);
+    await waitFor(() => expect(api.updateKolPreset).toHaveBeenCalledWith("k1", { access: "FREE" }));
+  });
+
+  it("filtro de acesso vai para a consulta da lista", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<KolsAdmin />);
+    await screen.findByText("Ansem");
+    await user.click(screen.getByRole("radio", { name: "Free" }));
+    await waitFor(() =>
+      expect(vi.mocked(api.getKolPresetAdmin)).toHaveBeenLastCalledWith(
+        expect.objectContaining({ access: "FREE" }),
+      ),
+    );
   });
 });
