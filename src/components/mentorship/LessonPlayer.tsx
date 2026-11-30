@@ -178,6 +178,9 @@ export function LessonPlayer({
       // `allow` mínimo: sem `autoplay` (o usuário decide) e sem
       // `camera`/`microphone`, que um player de vídeo não usa.
       allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+      // O YouTube exige o Referer (a origem) no embed; sem ele o player recusa
+      // ou pede login. Explícito aqui para não depender do header do site.
+      referrerPolicy="strict-origin-when-cross-origin"
       allowFullScreen
       className="size-full"
     />

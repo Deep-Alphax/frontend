@@ -101,7 +101,10 @@ export function toVideoEmbed(
   if (YOUTUBE_HOSTS.has(url.hostname)) {
     const id = youtubeId(url);
     if (!id) return null;
-    // `-nocookie` não planta o cookie de rastreio antes do play.
+    // Embed NORMAL (youtube.com), não o `-nocookie`: sem os cookies do YouTube
+    // o player não reconhece a sessão do aluno e cai muito mais na checagem
+    // "Sign in to confirm you're not a bot" (30/11/2026). Trade-off aceito: o
+    // YouTube pode gravar cookie ao carregar a aula.
     // `rel=0` evita sugerir vídeo de terceiro no fim da aula.
     const params = new URLSearchParams({ rel: "0" });
     if (opts.origin) {
@@ -111,7 +114,7 @@ export function toVideoEmbed(
     if (start) params.set("start", String(start));
     return {
       provider: "youtube",
-      src: `https://www.youtube-nocookie.com/embed/${id}?${params}`,
+      src: `https://www.youtube.com/embed/${id}?${params}`,
     };
   }
 

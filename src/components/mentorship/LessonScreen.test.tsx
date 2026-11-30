@@ -143,12 +143,12 @@ describe("LessonScreen", () => {
       }),
     ).toBeInTheDocument();
 
-    // O iframe usa o embed -nocookie derivado do `videoUrl`, não a URL crua,
+    // O iframe usa o embed derivado do `videoUrl` (youtube.com/embed), não a URL crua,
     // com a API JS ligada (progresso real — ver LessonPlayer).
     const frame = screen.getByTitle("RPC, latency and why you arrive late");
     const src = new URL(frame.getAttribute("src")!);
     expect(`${src.origin}${src.pathname}`).toBe(
-      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+      "https://www.youtube.com/embed/dQw4w9WgXcQ",
     );
     expect(src.searchParams.get("enablejsapi")).toBe("1");
 

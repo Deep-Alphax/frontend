@@ -3,8 +3,8 @@ import { describe, it, expect } from "vitest";
 import { formatBytes, toVideoEmbed } from "./video";
 
 describe("toVideoEmbed", () => {
-  it("aceita as formas de URL do YouTube e sempre monta o embed -nocookie", () => {
-    const expected = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0";
+  it("aceita as formas de URL do YouTube e monta o embed normal (não o -nocookie)", () => {
+    const expected = "https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0";
     for (const url of [
       "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
       "https://youtu.be/dQw4w9WgXcQ",
@@ -36,7 +36,7 @@ describe("toVideoEmbed", () => {
       origin: "https://deepalpha.fun",
     });
     const src = new URL(e!.src);
-    expect(src.origin).toBe("https://www.youtube-nocookie.com");
+    expect(src.origin).toBe("https://www.youtube.com");
     expect(src.searchParams.get("enablejsapi")).toBe("1");
     expect(src.searchParams.get("origin")).toBe("https://deepalpha.fun");
     expect(src.searchParams.get("start")).toBe("125");

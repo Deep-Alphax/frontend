@@ -139,9 +139,8 @@ function buildContentSecurityPolicy(isDev: boolean): string {
   // Player das aulas da mentoria. Hosts NOMEADOS, não um `https:` geral: o
   // `videoUrl` é digitado no admin, e um frame-src aberto transformaria esse
   // campo em "embute qualquer página de terceiro dentro do app".
-  //   - youtube-nocookie: variante sem cookie de rastreio; é a que usamos ao
-  //     montar o embed (ver `lib/mentorship/video.ts`).
-  //   - youtube.com: o player faz redirect/fallback para ele em alguns casos.
+  //   - youtube.com: o embed que montamos (ver `lib/mentorship/video.ts`).
+  //   - youtube-nocookie: aulas antigas/links colados com ele continuam abrindo.
   const videoFrames =
     "https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com";
   // APIs JS OFICIAIS dos players (progresso real das aulas, `lib/mentorship/
