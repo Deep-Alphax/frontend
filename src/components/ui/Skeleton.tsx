@@ -46,14 +46,14 @@ export function SkeletonGroup({
 /** Skeleton do card de KOL (mesma altura do `KolCard`), reusado no índice e no admin. */
 export function KolCardSkeleton() {
   return (
-    <div className="flex h-[295px] flex-col rounded-lg border border-gray-6 bg-gray-2">
-      <div className="flex flex-col items-center gap-4 px-4 py-5">
+    <div className="flex h-[347px] flex-col rounded-lg border border-gray-6 bg-gray-2">
+      <div className="flex flex-col items-center gap-3 px-4 py-4">
         <Skeleton className="size-16 rounded-full" />
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-3 w-24" />
       </div>
       <Skeleton className="h-0.5 w-full rounded-none" />
-      <div className="flex items-center gap-3 border-b border-gray-6 p-4">
+      <div className="flex items-center gap-3 border-b border-gray-6 px-4 py-3">
         <div className="flex flex-1 flex-col gap-2">
           <Skeleton className="h-3 w-10" />
           <Skeleton className="h-7 w-24 rounded-full" />
@@ -63,7 +63,16 @@ export function KolCardSkeleton() {
           <Skeleton className="h-5 w-6" />
         </div>
       </div>
-      <div className="flex items-center gap-2 p-4">
+      {/* Linha de números do card (PnL, acerto, risco), na versão compacta. */}
+      <div className="grid grid-cols-3 border-b border-gray-6">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex flex-col gap-1 px-3 py-2">
+            <Skeleton className="h-[11px] w-12" />
+            <Skeleton className="h-4 w-10" />
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center gap-2 px-4 py-3">
         <Skeleton className="h-8 w-24 rounded-full" />
         <Skeleton className="h-8 w-10 rounded-full" />
       </div>

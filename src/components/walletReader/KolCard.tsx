@@ -1,7 +1,20 @@
 "use client";
 
+import { createElement } from "react";
+
 import { cn } from "@/lib/cn";
 import { KOL_TYPE_MAP, avatarSrc, tierFor, type TierSpec } from "@/lib/walletReader/types";
+import {
+  FARM_RISK,
+  farmRiskOf,
+  hasRiskBadge,
+  money,
+  pct,
+  pnlColor,
+  traitIcon,
+  traitLabel,
+  type FarmRisk,
+} from "@/lib/walletReader/profile";
 
 /**
  * Cantoneira decorativa: caixa de 40px com bordas só à esquerda/topo, pintada
@@ -14,6 +27,12 @@ const CORNER_CLS =
 
 /** Máximo de tags de tipo no rodapé antes do "+N" (o Figma mostra 1 + "+2"). */
 const MAX_VISIBLE_TYPES = 2;
+
+/** Máximo de medalhas no canto do card (o backend já manda no máximo 3). */
+const MAX_MEDALS = 3;
+
+/** Rótulo da linha de números: menor que o "Level" para a linha ficar baixa. */
+const STAT_LABEL = "text-[11px] font-medium leading-none text-gray-11";
 
 /** Ícone do X (Twitter) — a lucide não traz o mark novo; SVG inline do logo oficial. */
 export function XIcon({ className }: { className?: string }) {
@@ -44,6 +63,44 @@ export function TierPill({ tier, className }: { tier: TierSpec; className?: stri
   );
 }
 
+/**
+ * Selo de risco sobre o avatar (triângulo de alerta). Só existe em risco médio
+ * e alto — nas outras faixas não desenha nada. Tamanho e posição ficam com quem
+ * usa (24px no card, 28px no modal de perfil).
+ */
+export function FarmRiskBadge({
+  risk,
+  className,
+  iconClassName = "size-3.5",
+}: {
+  risk: FarmRisk;
+  className?: string;
+  iconClassName?: string;
+}) {
+  const spec = FARM_RISK[risk];
+  if (!hasRiskBadge(risk) || !spec.badge) return null;
+  return (
+    <span
+      role="img"
+      aria-label={spec.title}
+      title={spec.title}
+      className={cn("flex items-center justify-center border", spec.badge, className)}
+    >
+      <spec.Icon className={iconClassName} strokeWidth={2} aria-hidden />
+    </span>
+  );
+}
+
+/**
+ * Ícone de um trait (buff/debuff) pelo id; id desconhecido usa o ícone neutro.
+ * `createElement` em vez de JSX porque o componente sai de uma tabela estática
+ * (`traitIcon`): com `const Icon = traitIcon(id); <Icon />` o lint do React
+ * Compiler entende que um componente novo é criado a cada render.
+ */
+export function TraitIcon({ id, className }: { id: string; className?: string }) {
+  return createElement(traitIcon(id), { className, strokeWidth: 2, "aria-hidden": true });
+}
+
 /** O que o card precisa de um KOL — serve tanto ao índice quanto ao preset. */
 export interface KolCardItem {
   id: string;
@@ -54,6 +111,16 @@ export interface KolCardItem {
   relevance: number;
   types: string[];
   twitter: string;
+  /**
+   * Resumo do radar. `farmRisk` AUSENTE (`undefined`) = quem chama não conhece
+   * a feature (ou o backend é anterior a ela): o card sai idêntico ao de antes,
+   * sem a linha de números. `null` = KOL sem profile → "Not rated" e "—".
+   */
+  farmRisk?: FarmRisk | null;
+  pnl30d?: number | null;
+  winRate?: number | null;
+  /** Ids dos buffs (até 3) — viram medalhas no canto, na cor do nível. */
+  medals?: string[];
 }
 
 interface KolCardProps {
@@ -84,6 +151,27 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
   // quando ela não cabe.
   const squad = kol.squads.length > 0 ? kol.squads.join(", ") : "No squad";
 
+  // Dados do radar: tudo opcional. A linha de números só entra quando o resumo
+  // veio (`farmRisk !== undefined`), para o card de quem não o passa não mudar.
+  const hasRadar = kol.farmRisk !== undefined;
+  const risk = farmRiskOf(kol.farmRisk);
+  const riskSpec = FARM_RISK[risk];
+  const showBadge = hasRadar && hasRiskBadge(risk);
+  const medals = (kol.medals ?? []).slice(0, MAX_MEDALS);
+  // Com a linha de números, o espaço interno aperta um pouco (py-4/py-3 em vez
+  // de py-5/p-4) para o card crescer só ~18px. Sem ela, nada muda.
+  const rowPad = hasRadar ? "px-4 py-3" : "p-4";
+  const avatar = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={avatarSrc(kol)}
+      alt=""
+      width={64}
+      height={64}
+      className={cn("size-16 shrink-0 rounded-full border-2 object-cover", tier.ring)}
+    />
+  );
+
   return (
     <article
       className={cn(
@@ -110,16 +198,52 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
         />
       </div>
 
+      {/* Medalhas (conquistas do trader), na cor do nível. Ficam ACIMA do alvo
+          de clique (z-20) para o `title` aparecer no hover. */}
+      {medals.length > 0 && (
+        <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5">
+          {medals.map((mid, i) => {
+            const label = traitLabel(mid);
+            return (
+              <span
+                key={`${mid}-${i}`}
+                role="img"
+                aria-label={label}
+                title={label}
+                className={cn(
+                  "flex size-6 items-center justify-center rounded-full border",
+                  tier.chipBorder,
+                  tier.chipBg,
+                  tier.text,
+                )}
+              >
+                <TraitIcon id={mid} className="size-3.5" />
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       {/* Perfil: avatar + nome + squad */}
-      <div className="relative flex flex-col items-center gap-4 px-4 py-5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={avatarSrc(kol)}
-          alt=""
-          width={64}
-          height={64}
-          className={cn("size-16 shrink-0 rounded-full border-2 object-cover", tier.ring)}
-        />
+      <div
+        className={cn(
+          "relative flex flex-col items-center px-4",
+          hasRadar ? "gap-3 py-4" : "gap-4 py-5",
+        )}
+      >
+        {/* O invólucro só existe quando há selo: sem ele o avatar é filho
+            direto, como sempre foi. */}
+        {showBadge ? (
+          <div className="relative shrink-0">
+            {avatar}
+            <FarmRiskBadge
+              risk={risk}
+              className="absolute -bottom-0.5 -right-0.5 size-6 rounded-full"
+            />
+          </div>
+        ) : (
+          avatar
+        )}
         <div className="flex w-full min-w-0 flex-col items-center gap-3 text-center">
           <p className="w-full truncate text-lg font-semibold leading-[1.1] text-gray-12">{kol.name}</p>
           <p
@@ -135,7 +259,7 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
       <div className={cn("h-0.5 w-full shrink-0 rounded-[32px] bg-linear-to-r", tier.bar)} />
 
       {/* Nível + nº de carteiras */}
-      <div className="flex items-center border-b border-gray-6 p-4">
+      <div className={cn("flex items-center border-b border-gray-6", rowPad)}>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
           <p className="text-xs font-medium text-gray-11">Level</p>
           <TierPill tier={tier} />
@@ -149,8 +273,51 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
         </div>
       </div>
 
+      {/* Números do radar: PnL de 30 dias, taxa de acerto e risco de farm.
+          Sem valor aparece "—" (apagado), nunca zero: zero seria um resultado. */}
+      {hasRadar && (
+        <div className="grid grid-cols-3 border-b border-gray-6">
+          <div className="flex min-w-0 flex-col gap-1 py-2 pl-4 pr-2">
+            <p className={STAT_LABEL}>30D PnL</p>
+            <p
+              className={cn(
+                "whitespace-nowrap text-sm font-semibold leading-none tabular-nums",
+                pnlColor(kol.pnl30d),
+              )}
+            >
+              {money(kol.pnl30d)}
+            </p>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1 border-l border-gray-6 px-3 py-2">
+            <p className={STAT_LABEL}>Win rate</p>
+            <p
+              className={cn(
+                "whitespace-nowrap text-sm font-semibold leading-none tabular-nums",
+                kol.winRate == null ? "text-gray-9" : "text-gray-12",
+              )}
+            >
+              {pct(kol.winRate)}
+            </p>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1 border-l border-gray-6 py-2 pl-3 pr-2">
+            <p className={STAT_LABEL}>Farm risk</p>
+            <p
+              className={cn(
+                "flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold leading-none",
+                riskSpec.text,
+              )}
+            >
+              {risk !== "unrated" && (
+                <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
+              )}
+              {riskSpec.label}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Trader types + X */}
-      <div className="flex items-center justify-between gap-2 p-4">
+      <div className={cn("flex items-center justify-between gap-2", rowPad)}>
         <div className="flex min-w-0 items-center gap-1">
           {shown.length > 0 ? (
             <>

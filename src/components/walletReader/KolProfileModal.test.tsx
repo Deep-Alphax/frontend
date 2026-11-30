@@ -11,6 +11,7 @@ import { fileToAvatar } from "@/lib/walletReader/avatar";
 import { useKolScans, useScans } from "@/lib/walletReader/useScans";
 import type { KolIndexPage, KolOverridePatch } from "@/lib/api/walletReader";
 import type { KolState } from "@/lib/walletReader/types";
+import type { KolRadarProfile } from "@/lib/walletReader/profile";
 
 vi.mock("@/lib/api/walletReader");
 vi.mock("@/lib/walletReader/avatar");
@@ -129,6 +130,13 @@ async function openEditing(user: ReturnType<typeof userEvent.setup>) {
 const save = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getByRole("button", { name: "Save change" }));
 
+/**
+ * As carteiras ficam atrás da aba "Wallets · N" (o modal abre em Overview).
+ * `findBy`: serve também de espera pelo carregamento do KOL.
+ */
+const openWalletsTab = async (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(await screen.findByRole("tab", { name: /^Wallets/ }));
+
 beforeEach(() => {
   vi.clearAllMocks();
   server.reset();
@@ -225,6 +233,7 @@ describe("KolProfileModal — salvar edições da conta", () => {
     expect(screen.getByText("@handlenovo")).toBeInTheDocument();
     expect(screen.getByText("Wood")).toBeInTheDocument();
     expect(screen.getByText("Whale")).toBeInTheDocument();
+    await openWalletsTab(user);
     expect(screen.getByText("9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM")).toBeInTheDocument();
     expect(screen.queryByText("So1ana111")).toBeNull();
   });
@@ -440,6 +449,9 @@ describe("KolProfileModal — plano FREE (carteiras são do Pro)", () => {
     const user = userEvent.setup();
     renderWithQuery(<Harness />);
     await user.click(screen.getByRole("button", { name: "open kol" }));
+    // No FREE os endereços não vêm, mas a aba mostra a contagem do servidor.
+    expect(await screen.findByRole("tab", { name: "Wallets · 3" })).toBeInTheDocument();
+    await openWalletsTab(user);
 
     expect(await screen.findByText("See the 3 wallets of this KOL")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /upgrade to pro/i })).toHaveAttribute(
@@ -470,6 +482,313 @@ describe("KolProfileModal — plano FREE (carteiras são do Pro)", () => {
   });
 });
 
+/**
+ * Dados do radar (`profile`): foto datada que só o ADMIN escreve. O modal lê e
+ * distribui em três abas. Tudo é opcional — o estado mais comum é o KOL sem
+ * profile nenhum, e ele tem que abrir normalmente.
+ */
+describe("KolProfileModal — dados do radar", () => {
+  const SOURCED = "https://example.com/report";
+
+  /** Um KOL de risco alto, com pesquisa escrita e leitura por carteira. */
+  const highRisk = (): KolRadarProfile => ({
+    v: 1,
+    asOf: "2026-11-28",
+    sources: ["GMGN", "X", "Kolscan"],
+    risk: {
+      band: "high",
+      score: 92,
+      reasons: ["reason one", "reason two", "reason three", "reason four", "reason five", "reason six"],
+      caps: ["Sourced allegation of profiting from followers"],
+      capTier: "Diamond",
+    },
+    perf: {
+      pnl30d: 1_250_000,
+      winRate: 0.41,
+      medianHoldS: 123,
+      tokens30d: 4284,
+      top1Pct: 36,
+      nativeUsd: 15_300,
+      wallets: 2,
+    },
+    traits: [
+      { kind: "buff", id: "hunter5x", label: "5x hunter ×3", why: "Tokens that did 5x or more in 30 days" },
+      { kind: "debuff", id: "blinkTrades", label: "Blink trades", why: "Median hold under two minutes" },
+      // Id que este cliente não conhece: aparece com o ícone neutro, não some.
+      { kind: "debuff", id: "futureTrait", label: "Future trait", why: "" },
+    ],
+    attributes: [
+      { id: "copy", score: 85, weight: 25 },
+      { id: "pnl", score: 60, weight: 20 },
+      { id: "reputation", score: 77, weight: 15 },
+      { id: "record", score: 40, weight: 10 },
+    ],
+    // O KOL do teste tem relevância 80 (Alpha): o radar discorda do índice.
+    radarTier: "diamond",
+    reach: { followers: 345_000, smartFollowers: 1234 },
+    research: {
+      confidence: "high",
+      style: "Full-time, very high-frequency scalper.",
+      styleSource: "Field notes",
+      history: [
+        { when: "Mar 2026", text: "Topped the 30-day ranking.", source: "Ranking", url: SOURCED },
+        { when: "Jan 2026", text: "Entry with a hostile link.", source: "Shady source", url: "javascript:alert(1)" },
+      ],
+      alerts: [
+        { kind: "Allegation", text: "Accused of dumping on copiers.", source: "Thread", url: "http://example.com/thread" },
+        { kind: "Context", text: "The accusation was never proven.", source: "No link", url: "" },
+      ],
+      affiliations: ["Axiom"],
+    },
+    walletStats: { So1ana111: { pnl30d: -950, flags: ["wash trader"] } },
+  });
+
+  const open = async (user: ReturnType<typeof userEvent.setup>) => {
+    renderWithQuery(<Harness />);
+    await user.click(screen.getByRole("button", { name: "open kol" }));
+    return screen.findByRole("tablist", { name: "Profile sections" });
+  };
+
+  it("KOL sem profile abre como 'Not rated yet' e 'Research pending'", async () => {
+    const user = userEvent.setup();
+    const tablist = await open(user);
+
+    // Três abas, Overview selecionada; as carteiras levam a contagem.
+    const tabs = within(tablist).getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Due diligence", "Wallets · 1"]);
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(tabs[1]).toHaveAttribute("aria-selected", "false");
+
+    // As notas continuam no topo da Overview, como antes.
+    expect(screen.getByText("nota antiga")).toBeInTheDocument();
+    expect(screen.getByText("Not rated yet")).toBeInTheDocument();
+    expect(screen.getByText("No on-chain reading for this trader yet.")).toBeInTheDocument();
+    // Sem leitura não há selo de risco, traits, alcance nem data de foto.
+    expect(screen.queryByRole("img", { name: /farm risk/i })).toBeNull();
+    expect(screen.queryByText("Traits")).toBeNull();
+    expect(screen.queryByText(/followers/)).toBeNull();
+    expect(screen.queryByText(/Data snapshot/)).toBeNull();
+    expect(screen.getByText("Pending")).toBeInTheDocument();
+
+    await user.click(tabs[1]);
+    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "Due diligence" })).toBeInTheDocument();
+    expect(screen.getByText("Research pending")).toBeInTheDocument();
+    expect(screen.queryByText("Attributes")).toBeNull();
+    expect(screen.queryByText("nota antiga")).toBeNull();
+  });
+
+  it("um profile pela metade não derruba o modal", async () => {
+    const user = userEvent.setup();
+    // Pacote de dados antigo/corrompido: campos aninhados ausentes ou nulos.
+    server.kol.profile = { asOf: "2026-11-28", risk: null, traits: "x" } as never;
+    await open(user);
+
+    expect(screen.getByText("Not rated yet")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Due diligence" }));
+    expect(screen.getByText("Research pending")).toBeInTheDocument();
+  });
+
+  it("risco alto: veredito, motivos com 'Show all', teto do radar e lateral", async () => {
+    const user = userEvent.setup();
+    server.kol.profile = highRisk();
+    await open(user);
+
+    expect(screen.getByText("High farm risk")).toBeInTheDocument();
+    expect(screen.getByText("92")).toBeInTheDocument();
+    // Selo no avatar, com nome acessível e `title`.
+    expect(screen.getByRole("img", { name: "High farm risk" })).toHaveAttribute(
+      "title",
+      "High farm risk",
+    );
+
+    // Só os 4 primeiros motivos até pedir todos.
+    expect(screen.getByText("reason four")).toBeInTheDocument();
+    expect(screen.queryByText("reason five")).toBeNull();
+    const more = screen.getByRole("button", { name: "Show all 6 reasons" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await user.click(more);
+    expect(screen.getByText("reason five")).toBeInTheDocument();
+    expect(screen.getByText("reason six")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show fewer" }));
+    expect(screen.queryByText("reason six")).toBeNull();
+
+    expect(screen.getByText("The radar caps this trader at Diamond because")).toBeInTheDocument();
+    expect(screen.getByText("Sourced allegation of profiting from followers")).toBeInTheDocument();
+
+    // Traits: o `why` vai no title; id desconhecido continua aparecendo.
+    expect(screen.getByText("3 earned")).toBeInTheDocument();
+    expect(screen.getByText("5x hunter ×3")).toHaveAttribute(
+      "title",
+      "Tokens that did 5x or more in 30 days",
+    );
+    expect(screen.getByText("Blink trades")).toBeInTheDocument();
+    expect(screen.getByText("Future trait")).toBeInTheDocument();
+
+    // Performance, com a data da foto e a formatação dos helpers.
+    expect(screen.getByText("Snapshot · Nov 28, 2026", { selector: "section p" })).toBeInTheDocument();
+    expect(screen.getByText("+$1.25M")).toBeInTheDocument();
+    expect(screen.getByText("41%")).toBeInTheDocument();
+    expect(screen.getByText("2m 3s")).toBeInTheDocument();
+    expect(screen.getByText("4,284")).toBeInTheDocument();
+    expect(screen.getByText("36%")).toBeInTheDocument();
+    expect(screen.getByText("$15.3K")).toBeInTheDocument();
+    expect(screen.getByText(/Read from GMGN across 2 wallets\./)).toBeInTheDocument();
+
+    expect(screen.getByText("Full-time, very high-frequency scalper.")).toBeInTheDocument();
+    expect(screen.getByText("Field notes")).toBeInTheDocument();
+
+    // Lateral: alcance, afiliações e estado da pesquisa.
+    expect(screen.getByText("345K")).toBeInTheDocument();
+    expect(screen.getByText("1,234")).toBeInTheDocument();
+    expect(screen.getByText("Axiom")).toBeInTheDocument();
+    expect(screen.getByText("High confidence")).toBeInTheDocument();
+
+    // Rodapé: de quando é a foto e de onde vieram os números.
+    expect(
+      screen.getByText("Data snapshot Nov 28, 2026 · GMGN, X, Kolscan"),
+    ).toBeInTheDocument();
+  });
+
+  it("due diligence: atributos, radar × índice, histórico e alerta 'Allegation'", async () => {
+    const user = userEvent.setup();
+    server.kol.profile = highRisk();
+    await open(user);
+    await user.click(screen.getByRole("tab", { name: "Due diligence" }));
+
+    expect(screen.getByText("Radar reading · Diamond")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Attribute chart" })).toBeInTheDocument();
+    expect(screen.getByText("Copy confidence")).toBeInTheDocument();
+    expect(screen.getByText("25%")).toBeInTheDocument();
+    // O radar sugere Diamond; o índice mantém o nível exibido (Alpha).
+    expect(screen.getByText(/The radar reads this trader as/).parentElement).toHaveTextContent(
+      "The radar reads this trader as Diamond. The index keeps Alpha, set by the team.",
+    );
+
+    expect(screen.getByText("2 entries")).toBeInTheDocument();
+    expect(screen.getByText("Topped the 30-day ranking.")).toBeInTheDocument();
+    expect(screen.getByText("2 total")).toBeInTheDocument();
+    expect(screen.getByText("Allegation")).toBeInTheDocument();
+    expect(screen.getByText("Accused of dumping on copiers.")).toBeInTheDocument();
+    expect(screen.getByText("Context")).toBeInTheDocument();
+
+    // Fonte com http(s) vira link que abre fora, sem `opener`.
+    const link = screen.getByRole("link", { name: /Ranking/ });
+    expect(link).toHaveAttribute("href", SOURCED);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByRole("link", { name: /Thread/ })).toHaveAttribute(
+      "href",
+      "http://example.com/thread",
+    );
+  });
+
+  it("não transforma `javascript:` (nem URL vazia) em link — só o nome da fonte", async () => {
+    const user = userEvent.setup();
+    server.kol.profile = highRisk();
+    await open(user);
+    await user.click(screen.getByRole("tab", { name: "Due diligence" }));
+
+    // O nome da fonte continua visível, como texto puro.
+    expect(screen.getByText("Shady source").tagName).toBe("SPAN");
+    expect(screen.getByText("No link").tagName).toBe("SPAN");
+    expect(screen.queryByRole("link", { name: /Shady source/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /No link/ })).toBeNull();
+
+    // Nenhum `href` da página aponta para fora de http(s).
+    const hrefs = Array.from(document.querySelectorAll("a")).map((a) => a.getAttribute("href") ?? "");
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const href of hrefs) expect(href).toMatch(/^https?:\/\//);
+  });
+
+  it("sem alertas, diz que isso não é atestado de ficha limpa", async () => {
+    const user = userEvent.setup();
+    const profile = highRisk();
+    profile.research!.alerts = [];
+    profile.research!.history = [profile.research!.history[0]];
+    // Radar e índice concordam: a nota de divergência não aparece.
+    profile.radarTier = "alpha";
+    server.kol.profile = profile;
+    await open(user);
+    await user.click(screen.getByRole("tab", { name: "Due diligence" }));
+
+    expect(screen.getByText("1 entry")).toBeInTheDocument();
+    expect(screen.getByText("0 total")).toBeInTheDocument();
+    expect(
+      screen.getByText("No sourced alerts found in research. This is not proof of a clean record."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Radar reading · Alpha")).toBeInTheDocument();
+    expect(screen.queryByText(/The radar reads this trader as/)).toBeNull();
+  });
+
+  it("aba Wallets: PnL de 30 dias e sinalizações por carteira; a varredura continua lá", async () => {
+    const user = userEvent.setup();
+    server.kol.profile = highRisk();
+    await open(user);
+    await openWalletsTab(user);
+
+    expect(screen.getByText("So1ana111")).toBeInTheDocument();
+    expect(screen.getByText("wash trader")).toBeInTheDocument();
+    expect(screen.getByTitle("Realized PnL, 30 days")).toHaveTextContent("−$950");
+    expect(screen.getByText("Sidewallets / Copytraders")).toBeInTheDocument();
+    // A Overview saiu de cena junto com a aba.
+    expect(screen.queryByText("High farm risk")).toBeNull();
+  });
+
+  it("navega entre as abas pelo teclado", async () => {
+    const user = userEvent.setup();
+    const tablist = await open(user);
+    const [overview, dd, wallets] = within(tablist).getAllByRole("tab");
+
+    overview.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(dd).toHaveAttribute("aria-selected", "true");
+    expect(dd).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(wallets).toHaveAttribute("aria-selected", "true");
+    await user.keyboard("{ArrowRight}");
+    expect(overview).toHaveAttribute("aria-selected", "true");
+    // Só a aba ativa entra na ordem do Tab.
+    expect(overview).toHaveAttribute("tabindex", "0");
+    expect(dd).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("o modo edição não muda: sem abas nem blocos do radar", async () => {
+    const user = userEvent.setup();
+    server.kol.profile = highRisk();
+    renderWithQuery(<Harness />);
+    await openEditing(user);
+
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("img", { name: "High farm risk" })).toBeNull();
+    expect(screen.queryByText("Affiliations")).toBeNull();
+    expect(screen.queryByText(/Data snapshot/)).toBeNull();
+    // As carteiras seguem editáveis, sem os números do radar na linha.
+    expect(screen.getByRole("button", { name: "Remove wallet main" })).toBeInTheDocument();
+    expect(screen.queryByText("wash trader")).toBeNull();
+  });
+
+  it("FREE com profile: a aba Wallets segue travada e sem números por carteira", async () => {
+    const user = userEvent.setup();
+    // O servidor não manda `walletStats` (nem endereços) no FREE.
+    server.kol = {
+      ...server.kol,
+      wallets: [],
+      walletCount: 3,
+      walletsLocked: true,
+      profile: { ...highRisk(), walletStats: {} },
+    };
+    await open(user);
+
+    // A leitura pública (veredito) aparece normalmente.
+    expect(screen.getByText("High farm risk")).toBeInTheDocument();
+    await openWalletsTab(user);
+    expect(screen.getByText("See the 3 wallets of this KOL")).toBeInTheDocument();
+    expect(screen.queryByText("wash trader")).toBeNull();
+    expect(screen.queryByText("Sidewallets / Copytraders")).toBeNull();
+  });
+});
+
 describe("KolProfileModal — rede das carteiras", () => {
   const SOL = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
   const EVM_BASE = "0x" + "ab".repeat(20);
@@ -488,6 +807,7 @@ describe("KolProfileModal — rede das carteiras", () => {
     const user = userEvent.setup();
     renderWithQuery(<Harness />);
     await user.click(screen.getByRole("button", { name: "open kol" }));
+    await openWalletsTab(user);
 
     const filter = await screen.findByRole("group", { name: "Filter wallets by network" });
     expect(filter).toHaveTextContent("All3");

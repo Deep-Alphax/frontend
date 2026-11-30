@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { Camera, Check, ChevronLeft, ChevronRight, Copy, Pencil, Trash2 } from "lucide-react";
@@ -9,7 +9,20 @@ import { cn } from "@/lib/cn";
 import { Modal } from "@/components/walletReader/Modal";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { SidewalletBlock } from "@/components/walletReader/SidewalletBlock";
-import { TierPill, XIcon } from "@/components/walletReader/KolCard";
+import { FarmRiskBadge, TierPill, XIcon } from "@/components/walletReader/KolCard";
+import {
+  ProfileDueDiligence,
+  ProfileOverview,
+  ProfileReach,
+  ProfileSidebarBlocks,
+  ProfileSnapshotLine,
+  ProfileTabs,
+  WalletStatChips,
+  profilePanelId,
+  profileTabId,
+  type ProfileTabId,
+} from "@/components/walletReader/KolProfileSections";
+import { normalizeKolProfile, type KolWalletStat } from "@/lib/walletReader/profile";
 import { kolDetailKey, type useKolIndex } from "@/lib/walletReader/useKolIndex";
 import { getKol, type KolOverridePatch } from "@/lib/api/walletReader";
 import { useKolScans, useScans } from "@/lib/walletReader/useScans";
@@ -114,12 +127,16 @@ type Index = ReturnType<typeof useKolIndex>;
  * de ações em massa vive lá fora) — o desenho não tem checkbox, então o estado
  * aparece na borda. Em EDIÇÃO ganha o botão de remover, que o desenho não mostra
  * mas é o único lugar de tirar uma carteira do KOL.
+ *
+ * `stat` (só em DETALHES) é o que o radar leu DESTA carteira: sinalizações e o
+ * PnL de 30 dias, antes do botão de copiar.
  */
 function WalletRow({
   name,
   address,
   chain,
   selected,
+  stat,
   onToggle,
   onRemove,
   onChainChange,
@@ -129,6 +146,8 @@ function WalletRow({
   /** Rede efetiva (`walletChainOf`); null = EVM antiga sem rede. */
   chain: WalletChain | null;
   selected?: boolean;
+  /** Leitura do radar desta carteira (`profile.walletStats[address]`). */
+  stat?: KolWalletStat;
   onToggle?: () => void;
   onRemove?: () => void;
   /** Só na EDIÇÃO: troca a rede (é como se corrige carteira antiga sem rede). */
@@ -175,7 +194,8 @@ function WalletRow({
           {address}
         </span>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className={cn("flex shrink-0 items-center", stat ? "gap-2" : "gap-1")}>
+        {stat && <WalletStatChips stat={stat} />}
         {onChainChange && (
           <NetworkSelect
             size="sm"
@@ -337,6 +357,16 @@ function KolProfileForm({
   const [saving, setSaving] = useState(false);
   // O modal abre em DETALHES (node 901:18345); "Edit" leva ao formulário.
   const [editing, setEditing] = useState(false);
+  // Aba do modo DETALHES. O modal remonta a cada KOL, então abre sempre em
+  // Overview — navegar com as setas não herda a aba do KOL anterior.
+  const [tab, setTab] = useState<ProfileTabId>("overview");
+  const tabsId = useId();
+
+  // Foto dos dados do radar (preset, só leitura aqui). Normalizada uma vez:
+  // um objeto pela metade vindo do servidor não pode derrubar o modal.
+  // `null` = KOL sem profile → "Not rated yet" / "Research pending".
+  const profile = useMemo(() => normalizeKolProfile(state.profile), [state.profile]);
+  const riskBand = profile?.risk.band ?? "unrated";
 
   // O modal remonta a cada KOL (`key={openId}` na tela), então o rascunho nasce
   // do estado efetivo uma única vez — edição em curso não é atropelada por
@@ -490,6 +520,15 @@ function KolProfileForm({
             height={96}
             className={cn("size-24 rounded-full border-2 object-cover", tier.ring)}
           />
+          {/* Selo de risco (médio/alto). Só em DETALHES: na edição o mesmo
+              canto é do botão da câmera. */}
+          {!editing && (
+            <FarmRiskBadge
+              risk={riskBand}
+              className="absolute -bottom-0.5 -right-0.5 size-7 rounded-[14px]"
+              iconClassName="size-4"
+            />
+          )}
           {editing && (
             <>
               <button
@@ -604,7 +643,12 @@ function KolProfileForm({
         ) : (
           <p className="text-sm leading-[1.3] text-gray-11">No Twitter on file.</p>
         )}
+        {!editing && <ProfileReach profile={profile} />}
       </div>
+
+      {/* Afiliações e estado da pesquisa — dados do radar, só leitura. Ficam
+          fora da EDIÇÃO: lá a lateral é só o que o usuário pode mudar. */}
+      {!editing && <ProfileSidebarBlocks profile={profile} />}
     </aside>
     </ScrollArea>
   );
@@ -640,56 +684,100 @@ function KolProfileForm({
     </div>
   );
 
-  /** Coluna central do modo DETALHES (node 901:18393). */
+  /**
+   * Coluna central do modo DETALHES (node 901:18393), agora em três abas:
+   * Overview (notas + leitura do radar), Due diligence e Wallets. As abas ficam
+   * FORA da rolagem — só o painel rola.
+   */
   const mainView = (
-    <ScrollArea
-      className="flex min-h-0 min-w-0 flex-1 flex-col"
-      viewportClassName="min-h-0 flex-1"
-    >
-    <div className="flex flex-col">
-      <div className="flex flex-col gap-3 border-b border-gray-6 px-4 py-5">
-        <p className="text-sm leading-[1.3] text-gray-11">About this trader</p>
-        <p className="whitespace-pre-wrap text-base leading-[1.3] text-gray-12">
-          {draft.notes.trim() || "No notes yet — use Edit to write."}
-        </p>
-      </div>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <ProfileTabs
+        value={tab}
+        onChange={setTab}
+        // No FREE as carteiras não vêm, mas a contagem sim.
+        walletCount={walletsLocked ? state.walletCount : draft.wallets.length}
+        idBase={tabsId}
+      />
+      {/* `key={tab}`: trocar de aba remonta a rolagem, que volta ao topo. */}
+      <ScrollArea
+        key={tab}
+        className="flex min-h-0 flex-1 flex-col"
+        viewportClassName="min-h-0 flex-1"
+      >
+      <div
+        role="tabpanel"
+        id={profilePanelId(tabsId, tab)}
+        aria-labelledby={profileTabId(tabsId, tab)}
+        className="flex flex-col"
+      >
+        {tab === "overview" && (
+          <>
+            <div className="flex flex-col gap-3 border-b border-gray-6 px-4 py-5">
+              <p className="text-sm leading-[1.3] text-gray-11">About this trader</p>
+              <p className="whitespace-pre-wrap text-base leading-[1.3] text-gray-12">
+                {draft.notes.trim() || "No notes yet — use Edit to write."}
+              </p>
+            </div>
+            <ProfileOverview
+              profile={profile}
+              tier={tier}
+              walletCount={walletsLocked ? state.walletCount : draft.wallets.length}
+            />
+          </>
+        )}
 
-      {walletsLocked ? (
-        walletsLock
-      ) : (
-        <>
-          <EditSection
-            label="Wallets"
-            count={`${viewWallets.length} of ${draft.wallets.length}`}
-          >
-            {draft.wallets.length === 0 ? (
-              <p className="text-sm text-gray-11">No wallets on file.</p>
-            ) : (
-              <>
-                <NetworkFilter wallets={draft.wallets} value={netFilter} onChange={setNetFilter} />
-                <div className="flex flex-col gap-2">
-                  {viewWallets.map((w) => (
-                    <WalletRow
-                      key={w.address}
-                      name={w.name}
-                      address={w.address}
-                      chain={walletChainOf(w)}
-                      selected={isSelected(id, w.address)}
-                      onToggle={() => toggleSelect(id, w, state.squads)}
+        {tab === "dd" && <ProfileDueDiligence profile={profile} tier={tier} />}
+
+        {tab === "wallets" &&
+          (walletsLocked ? (
+            walletsLock
+          ) : (
+            <>
+              <EditSection
+                label="Wallets"
+                count={`${viewWallets.length} of ${draft.wallets.length}`}
+              >
+                {draft.wallets.length === 0 ? (
+                  <p className="text-sm text-gray-11">No wallets on file.</p>
+                ) : (
+                  <>
+                    <NetworkFilter
+                      wallets={draft.wallets}
+                      value={netFilter}
+                      onChange={setNetFilter}
                     />
-                  ))}
-                </div>
-              </>
-            )}
-          </EditSection>
+                    <div className="flex flex-col gap-2">
+                      {viewWallets.map((w) => (
+                        <WalletRow
+                          key={w.address}
+                          name={w.name}
+                          address={w.address}
+                          chain={walletChainOf(w)}
+                          selected={isSelected(id, w.address)}
+                          // `hasOwnProperty`: a chave é um endereço vindo de
+                          // dado — "constructor" não pode achar o protótipo.
+                          stat={
+                            profile &&
+                            Object.prototype.hasOwnProperty.call(profile.walletStats, w.address)
+                              ? profile.walletStats[w.address]
+                              : undefined
+                          }
+                          onToggle={() => toggleSelect(id, w, state.squads)}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </EditSection>
 
-          <EditSection label="Sidewallets / Copytraders" last>
-            {sidewallets}
-          </EditSection>
-        </>
-      )}
+              <EditSection label="Sidewallets / Copytraders" last>
+                {sidewallets}
+              </EditSection>
+            </>
+          ))}
+      </div>
+      </ScrollArea>
     </div>
-    </ScrollArea>
   );
 
   /** Coluna central do modo EDIÇÃO (node 901:20216). */
@@ -946,6 +1034,9 @@ function KolProfileForm({
         ) : (
           <div className="flex items-center justify-end gap-2">
             {dirty && <span className="mr-auto text-xs text-gray-11">Unsaved changes.</span>}
+            {/* De quando é a foto dos dados — só com profile. Vai à esquerda;
+                se o aviso de rascunho já ocupou a ponta, fica ao lado dele. */}
+            <ProfileSnapshotLine profile={profile} className={dirty ? undefined : "mr-auto"} />
             <button
               type="button"
               onClick={guardedClose}
