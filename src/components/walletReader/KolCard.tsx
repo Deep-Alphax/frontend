@@ -34,7 +34,7 @@ const MAX_VISIBLE_TYPES = 2;
 const MAX_MEDALS = 3;
 
 /** Rótulo da linha de números: menor que o "Level" para a linha ficar baixa. */
-const STAT_LABEL = "text-[11px] font-medium leading-none text-gray-11";
+const STAT_LABEL = "whitespace-nowrap text-[11px] font-medium leading-none text-gray-11";
 
 /** Ícone do X (Twitter) — a lucide não traz o mark novo; SVG inline do logo oficial. */
 export function XIcon({ className }: { className?: string }) {
@@ -326,7 +326,10 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
       {/* Números do radar: PnL de 30 dias, taxa de acerto e risco de farm.
           Sem valor aparece "—" (apagado), nunca zero: zero seria um resultado. */}
       {hasRadar && (
-        <div className="grid grid-cols-3 border-b border-gray-6">
+        // Colunas desiguais: o win rate nunca passa de "100%", e o risco precisa de espaço
+        // para "Moderate" e "Elevated" num card de 260 px. Com 3 colunas iguais eles cortavam.
+        // Medido em Work Sans 600/14 px: cabem "−$9.99M", o título "Win rate" e "● Moderate".
+        <div className="grid grid-cols-[1fr_0.8fr_1.2fr] border-b border-gray-6">
           <div className="flex min-w-0 flex-col gap-1 py-2 pl-4 pr-2">
             <p className={STAT_LABEL}>30D PnL</p>
             <p
@@ -338,7 +341,7 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
               {money(kol.pnl30d)}
             </p>
           </div>
-          <div className="flex min-w-0 flex-col gap-1 border-l border-gray-6 px-3 py-2">
+          <div className="flex min-w-0 flex-col gap-1 border-l border-gray-6 py-2 pl-3 pr-2">
             <p className={STAT_LABEL}>Win rate</p>
             <p
               className={cn(
@@ -353,7 +356,7 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
             <p className={STAT_LABEL}>Farm risk</p>
             <p
               className={cn(
-                "flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold leading-none",
+                "flex items-center gap-1 whitespace-nowrap text-sm font-semibold leading-none",
                 riskSpec.text,
               )}
             >
