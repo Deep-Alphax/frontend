@@ -192,20 +192,23 @@ export const FARM_RISK: Record<FarmRisk, FarmRiskSpec> = {
   },
   medium: {
     id: "medium",
-    label: "Medium",
-    facet: "Medium",
-    title: "Medium farm risk",
+    label: "Elevated",
+    facet: "Elevated",
+    title: "Elevated farm risk",
     blurb: "Some patterns here can hurt people who copy. Read the reasons before following.",
     text: "text-amber-11",
     box: "border-principal-7 bg-principal-2",
     badge: "border-principal-8 bg-principal-3 text-amber-11",
     Icon: TriangleAlert,
   },
+  // Faixa mais baixa aparece como "Moderate", não "Low": em memecoin quase não existe
+  // risco baixo, e "Low" incentiva quem não conhece a copiar (Bernardo, 03/12/2026).
+  // Os ids low/medium/high seguem os mesmos no backend e nos dados.
   low: {
     id: "low",
-    label: "Low",
-    facet: "Low",
-    title: "Low farm risk",
+    label: "Moderate",
+    facet: "Moderate",
+    title: "Moderate farm risk",
     blurb: "No farming pattern found in the data we read. This is not a promise of profit.",
     text: "text-green-11",
     box: "border-green-7 bg-green-2",

@@ -74,8 +74,8 @@ describe("WalletReaderScreen — filtros e ordenação do radar", () => {
       .map((btn) => btn.textContent);
     expect(sections).toEqual(["Relevance", "Farm risk", "Trader type"]);
 
-    expect(facet(/^Low/).closest("label")).toHaveTextContent("Low11");
-    expect(facet(/^Medium/).closest("label")).toHaveTextContent("Medium7");
+    expect(facet(/^Moderate/).closest("label")).toHaveTextContent("Moderate11");
+    expect(facet(/^Elevated/).closest("label")).toHaveTextContent("Elevated7");
     expect(facet(/^High/).closest("label")).toHaveTextContent("High5");
     expect(facet(/^Profile only/).closest("label")).toHaveTextContent("Profile only3");
     expect(facet(/^Not rated/).closest("label")).toHaveTextContent("Not rated158");
