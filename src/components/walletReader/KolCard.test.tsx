@@ -119,14 +119,14 @@ describe("KolCard — com os dados do radar", () => {
     const { rerender } = render(
       <KolCard kol={{ ...base, farmRisk: "medium", pnl30d: -1200, winRate: 0.2 }} />,
     );
-    expect(screen.getByRole("img", { name: "Medium farm risk" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Elevated farm risk" })).toBeInTheDocument();
     const pnl = screen.getByText("30D PnL").nextElementSibling!;
     expect(pnl).toHaveTextContent("−$1.2K");
     expect(pnl).toHaveClass("text-vermelho-11");
 
     rerender(<KolCard kol={{ ...base, farmRisk: "low", pnl30d: 10, winRate: 0.6 }} />);
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByText("Farm risk").nextElementSibling).toHaveTextContent("Low");
+    expect(screen.getByText("Farm risk").nextElementSibling).toHaveTextContent("Moderate");
 
     rerender(<KolCard kol={{ ...base, farmRisk: "profile" }} />);
     expect(screen.queryByRole("img")).toBeNull();
