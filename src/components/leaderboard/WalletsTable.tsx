@@ -149,8 +149,8 @@ export function WalletsTable({
                   <td className="py-3 pr-4">
                     <div className="flex flex-wrap gap-1">
                       {w.washFlag && (
-                        <span className="rounded-[32px] border border-vermelho-7 bg-vermelho-3 px-2 py-0.5 text-xs text-vermelho-11">
-                          Wash flag
+                        <span className="rounded-[32px] border border-principal-8 bg-principal-3 px-2 py-0.5 text-xs text-amber-11">
+                          GMGN wash label
                         </span>
                       )}
                       {w.created >= DEPLOYER_MIN && (

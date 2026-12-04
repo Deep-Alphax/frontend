@@ -499,7 +499,7 @@ describe("KolProfileModal — dados do radar", () => {
       band: "high",
       score: 92,
       reasons: ["reason one", "reason two", "reason three", "reason four", "reason five", "reason six"],
-      caps: ["Sourced allegation of profiting from followers"],
+      caps: ["Adverse on-record item"],
       capTier: "Diamond",
     },
     perf: {
@@ -535,12 +535,12 @@ describe("KolProfileModal — dados do radar", () => {
         { when: "Jan 2026", text: "Entry with a hostile link.", source: "Shady source", url: "javascript:alert(1)" },
       ],
       alerts: [
-        { kind: "Allegation", text: "Accused of dumping on copiers.", source: "Thread", url: "http://example.com/thread" },
+        { kind: "Public allegation", text: "Accused of dumping on copiers.", source: "Thread", url: "http://example.com/thread" },
         { kind: "Context", text: "The accusation was never proven.", source: "No link", url: "" },
       ],
       affiliations: ["Axiom"],
     },
-    walletStats: { So1ana111: { pnl30d: -950, flags: ["wash trader"] } },
+    walletStats: { So1ana111: { pnl30d: -950, flags: ["GMGN label: wash trader"] } },
   });
 
   const open = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -567,7 +567,7 @@ describe("KolProfileModal — dados do radar", () => {
     expect(screen.queryByRole("img", { name: /farm risk/i })).toBeNull();
     expect(screen.queryByText("Traits")).toBeNull();
     expect(screen.queryByText(/followers/)).toBeNull();
-    expect(screen.queryByText(/Data snapshot/)).toBeNull();
+    expect(screen.queryByText(/Read on/)).toBeNull();
     expect(screen.getByText("Pending")).toBeInTheDocument();
 
     await user.click(tabs[1]);
@@ -614,7 +614,7 @@ describe("KolProfileModal — dados do radar", () => {
     expect(screen.queryByText("reason six")).toBeNull();
 
     expect(screen.getByText("The radar caps this trader at Diamond because")).toBeInTheDocument();
-    expect(screen.getByText("Sourced allegation of profiting from followers")).toBeInTheDocument();
+    expect(screen.getByText("Adverse on-record item")).toBeInTheDocument();
 
     // Traits: o `why` vai no title; id desconhecido continua aparecendo.
     expect(screen.getByText("3 earned")).toBeInTheDocument();
@@ -623,6 +623,9 @@ describe("KolProfileModal — dados do radar", () => {
       "Tokens that did 5x or more in 30 days",
     );
     expect(screen.getByText("Blink trades")).toBeInTheDocument();
+    // Measured patterns are amber, never red.
+    expect(screen.getByText("Blink trades")).toHaveClass("text-amber-11");
+    expect(screen.getByText("Blink trades")).not.toHaveClass("text-vermelho-11");
     expect(screen.getByText("Future trait")).toBeInTheDocument();
 
     // Performance, com a data da foto e a formatação dos helpers.
@@ -646,11 +649,41 @@ describe("KolProfileModal — dados do radar", () => {
 
     // Rodapé: de quando é a foto e de onde vieram os números.
     expect(
-      screen.getByText("Data snapshot Nov 28, 2026 · GMGN, X, Kolscan"),
+      screen.getByText("Read on Nov 28, 2026 · GMGN, X, Kolscan"),
     ).toBeInTheDocument();
   });
 
-  it("due diligence: atributos, radar × índice, histórico e alerta 'Allegation'", async () => {
+  it("links to the methodology and shows the foot notice with a correction link", async () => {
+    const user = userEvent.setup();
+    server.kol.name = "Mock Whale";
+    server.kol.profile = highRisk();
+    await open(user);
+
+    const how = screen.getByRole("link", { name: /How we read this/ });
+    expect(how).toHaveAttribute("href", "/methodology");
+    expect(how).toHaveAttribute("target", "_blank");
+
+    expect(
+      screen.getByText(
+        "Risk reading for copiers, built from public data. Not investment advice and not a judgment of the trader.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Report an error or send your side" })).toHaveAttribute(
+      "href",
+      "mailto:contact@deepalpha.fun?subject=Correction%3A%20Mock%20Whale",
+    );
+  });
+
+  it("shows the foot notice even without a reading, but no reading date", async () => {
+    const user = userEvent.setup();
+    server.kol.name = "Mock Whale";
+    await open(user);
+
+    expect(screen.getByRole("link", { name: "Report an error or send your side" })).toBeInTheDocument();
+    expect(screen.queryByText(/Read on/)).toBeNull();
+  });
+
+  it("due diligence: attributes, radar vs index, history and on-record item classes", async () => {
     const user = userEvent.setup();
     server.kol.profile = highRisk();
     await open(user);
@@ -668,9 +701,14 @@ describe("KolProfileModal — dados do radar", () => {
     expect(screen.getByText("2 entries")).toBeInTheDocument();
     expect(screen.getByText("Topped the 30-day ranking.")).toBeInTheDocument();
     expect(screen.getByText("2 total")).toBeInTheDocument();
-    expect(screen.getByText("Allegation")).toBeInTheDocument();
+    // "Public allegation" is neutral gray with a tooltip; an unknown class falls back to gray.
+    const allegation = screen.getByText("Public allegation");
+    expect(allegation).toHaveAttribute("title", "Not independently verified");
+    expect(allegation).toHaveClass("text-gray-11");
+    expect(allegation).not.toHaveClass("text-vermelho-11");
     expect(screen.getByText("Accused of dumping on copiers.")).toBeInTheDocument();
-    expect(screen.getByText("Context")).toBeInTheDocument();
+    expect(screen.getByText("Context")).toHaveClass("text-gray-11");
+    expect(screen.getByText("Context")).not.toHaveAttribute("title");
 
     // Fonte com http(s) vira link que abre fora, sem `opener`.
     const link = screen.getByRole("link", { name: /Ranking/ });
@@ -695,8 +733,11 @@ describe("KolProfileModal — dados do radar", () => {
     expect(screen.queryByRole("link", { name: /Shady source/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /No link/ })).toBeNull();
 
-    // Nenhum `href` da página aponta para fora de http(s).
-    const hrefs = Array.from(document.querySelectorAll("a")).map((a) => a.getAttribute("href") ?? "");
+    // No `href` on the page points outside http(s), except the fixed
+    // links of the profile (methodology page and the correction e-mail).
+    const hrefs = Array.from(document.querySelectorAll("a"))
+      .map((a) => a.getAttribute("href") ?? "")
+      .filter((href) => href !== "/methodology" && !href.startsWith("mailto:contact@deepalpha.fun?"));
     expect(hrefs.length).toBeGreaterThan(0);
     for (const href of hrefs) expect(href).toMatch(/^https?:\/\//);
   });
@@ -728,7 +769,7 @@ describe("KolProfileModal — dados do radar", () => {
     await openWalletsTab(user);
 
     expect(screen.getByText("So1ana111")).toBeInTheDocument();
-    expect(screen.getByText("wash trader")).toBeInTheDocument();
+    expect(screen.getByText("GMGN label: wash trader")).toHaveClass("text-amber-11");
     expect(screen.getByTitle("Realized PnL, 30 days")).toHaveTextContent("−$950");
     expect(screen.getByText("Sidewallets / Copytraders")).toBeInTheDocument();
     // A Overview saiu de cena junto com a aba.
@@ -762,10 +803,10 @@ describe("KolProfileModal — dados do radar", () => {
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.queryByRole("img", { name: "High farm risk" })).toBeNull();
     expect(screen.queryByText("Affiliations")).toBeNull();
-    expect(screen.queryByText(/Data snapshot/)).toBeNull();
+    expect(screen.queryByText(/Read on/)).toBeNull();
     // As carteiras seguem editáveis, sem os números do radar na linha.
     expect(screen.getByRole("button", { name: "Remove wallet main" })).toBeInTheDocument();
-    expect(screen.queryByText("wash trader")).toBeNull();
+    expect(screen.queryByText("GMGN label: wash trader")).toBeNull();
   });
 
   it("FREE com profile: a aba Wallets segue travada e sem números por carteira", async () => {
@@ -784,7 +825,7 @@ describe("KolProfileModal — dados do radar", () => {
     expect(screen.getByText("High farm risk")).toBeInTheDocument();
     await openWalletsTab(user);
     expect(screen.getByText("See the 3 wallets of this KOL")).toBeInTheDocument();
-    expect(screen.queryByText("wash trader")).toBeNull();
+    expect(screen.queryByText("GMGN label: wash trader")).toBeNull();
     expect(screen.queryByText("Sidewallets / Copytraders")).toBeNull();
   });
 });

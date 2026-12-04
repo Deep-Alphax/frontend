@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import { BadgeCheck, ChevronDown, ChevronUp, Crown, IdCard, Siren } from "lucide-react";
+import { BadgeCheck, ChevronDown, ChevronUp, Crown, FileText, IdCard } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { XIcon } from "@/components/walletReader/KolCard";
@@ -20,7 +20,9 @@ import {
   tierSpec,
 } from "@/components/leaderboard/LeaderboardParts";
 import {
+  AMBER_CHIP,
   FARM_RISK,
+  RISK_NAME,
   attributeLabel,
   compact,
   farmRiskOf,
@@ -111,9 +113,7 @@ function TraderDetail({
                 title={t.why}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-[32px] border px-2.5 py-1 text-xs font-medium",
-                  t.kind === "debuff"
-                    ? "border-vermelho-7 bg-vermelho-3 text-vermelho-11"
-                    : "border-green-7 bg-green-3 text-green-11",
+                  t.kind === "debuff" ? AMBER_CHIP : "border-green-7 bg-green-3 text-green-11",
                 )}
               >
                 <TraitIconByName name={t.icon} className="size-3.5" />
@@ -122,7 +122,7 @@ function TraderDetail({
             ))
           )}
         </div>
-        <p className="mt-2 text-xs font-medium tracking-wide text-gray-11 uppercase">Farm risk</p>
+        <p className="mt-2 text-xs font-medium tracking-wide text-gray-11 uppercase">{RISK_NAME}</p>
         <ul className="flex list-disc flex-col gap-1 pl-4 text-xs leading-[1.45] text-gray-12">
           {row.reasons.length > 0 ? (
             row.reasons.map((r, i) => <li key={i}>{r}</li>)
@@ -139,10 +139,8 @@ function TraderDetail({
           <dd className="text-right tabular-nums text-gray-12">{compact(row.followers)}</dd>
           <dt className="text-gray-11">Wallets read</dt>
           <dd className="text-right tabular-nums text-gray-12">{row.walletCount}</dd>
-          <dt className="text-gray-11">Sourced allegations</dt>
-          <dd className={cn("text-right tabular-nums", row.alerts ? "text-vermelho-11" : "text-gray-12")}>
-            {row.alerts}
-          </dd>
+          <dt className="text-gray-11">On-record items</dt>
+          <dd className="text-right tabular-nums text-gray-12">{row.alerts}</dd>
         </dl>
         <div className="mt-auto flex flex-wrap gap-2">
           {row.kol ? (
@@ -244,11 +242,11 @@ function TraderRow({
                 {row.alerts > 0 && (
                   <span
                     role="img"
-                    aria-label={`${row.alerts} sourced allegation${row.alerts !== 1 ? "s" : ""}`}
-                    title={`${row.alerts} sourced allegation${row.alerts !== 1 ? "s" : ""}`}
-                    className="text-vermelho-11"
+                    aria-label={`${row.alerts} on-record item${row.alerts !== 1 ? "s" : ""}`}
+                    title={`${row.alerts} on-record item${row.alerts !== 1 ? "s" : ""}`}
+                    className="text-gray-11"
                   >
-                    <Siren className="size-3.5" strokeWidth={2} aria-hidden />
+                    <FileText className="size-3.5" strokeWidth={2} aria-hidden />
                   </span>
                 )}
               </div>
@@ -348,7 +346,7 @@ export function TradersTable(props: TradersTableProps) {
             {h("Win rate", "winRate", "hidden text-right lg:table-cell")}
             {h("Median hold", null, "hidden text-right xl:table-cell")}
             {h("Tokens 30D", null, "hidden text-right xl:table-cell")}
-            {h("Farm risk", null)}
+            {h(RISK_NAME, null)}
             {h("Smart foll.", "smart", "hidden text-right md:table-cell")}
             <th scope="col">
               <span className="sr-only">Details</span>

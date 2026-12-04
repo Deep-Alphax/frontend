@@ -37,7 +37,7 @@ import { SquadsManagerModal } from "@/components/walletReader/SquadsManagerModal
 import { AddKolModal } from "@/components/walletReader/AddKolModal";
 import { KolCard, LockedKolCard } from "@/components/walletReader/KolCard";
 import { KOL_TIERS, KOL_TYPES } from "@/lib/walletReader/types";
-import { FARM_RISK, FARM_RISK_ORDER, type FarmRisk } from "@/lib/walletReader/profile";
+import { FARM_RISK, FARM_RISK_ORDER, RISK_NAME, type FarmRisk } from "@/lib/walletReader/profile";
 import type { KolIndexParams } from "@/lib/api/walletReader";
 import { getApiErrorMessage } from "@/lib/api/client";
 import { backupFilename, KolBackupError, parseKolBackup } from "@/lib/walletReader/backup";
@@ -458,7 +458,7 @@ export function WalletReaderScreen() {
 
           {/* Risco de farm (radar). KOL sem leitura conta como "Not rated" —
               nunca como risco baixo. */}
-          <FilterSection title="Farm risk">
+          <FilterSection title={RISK_NAME}>
             {FARM_RISK_ORDER.map((r) => (
               <FilterCheck
                 key={r}
