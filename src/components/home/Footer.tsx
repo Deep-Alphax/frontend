@@ -77,6 +77,7 @@ export function Footer() {
               <FooterLink href="/radar">Radar</FooterLink>
               <FooterLink href="/wallet-reader">Wallet Reader</FooterLink>
               <FooterLink href="/">My profile</FooterLink>
+              <FooterLink href="/methodology">Methodology</FooterLink>
              {/*  <FooterLink href="#">Copiloto</FooterLink> */}
             </nav>
           </div>

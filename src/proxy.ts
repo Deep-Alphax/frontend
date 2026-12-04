@@ -24,6 +24,7 @@ function isPublicPath(pathname: string): boolean {
   // que leva ao login. A API e as demais telas seguem protegidas.
   if (pathname === "/") return true;
   if (pathname === "/login") return true;
+  if (pathname === "/methodology") return true;
   if (pathname === "/register" || pathname.startsWith("/register/"))
     return true;
   if (pathname.startsWith("/forgot-password")) return true;

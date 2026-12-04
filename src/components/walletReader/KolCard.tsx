@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { KOL_TYPE_MAP, avatarSrc, tierFor, type TierSpec } from "@/lib/walletReader/types";
 import {
   FARM_RISK,
+  RISK_NAME,
   farmRiskOf,
   hasRiskBadge,
   money,
@@ -353,7 +354,7 @@ export function KolCard({ kol, onOpen, actions, dimmed = false }: KolCardProps) 
             </p>
           </div>
           <div className="flex min-w-0 flex-col gap-1 border-l border-gray-6 py-2 pl-3 pr-2">
-            <p className={STAT_LABEL}>Farm risk</p>
+            <p className={STAT_LABEL}>{RISK_NAME}</p>
             <p
               className={cn(
                 "flex items-center gap-1 whitespace-nowrap text-sm font-semibold leading-none",

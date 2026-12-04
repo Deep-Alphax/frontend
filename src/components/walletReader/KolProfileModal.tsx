@@ -12,6 +12,7 @@ import { SidewalletBlock } from "@/components/walletReader/SidewalletBlock";
 import { FarmRiskBadge, TierPill, XIcon } from "@/components/walletReader/KolCard";
 import {
   ProfileDueDiligence,
+  ProfileFootNotice,
   ProfileOverview,
   ProfileReach,
   ProfileSidebarBlocks,
@@ -1073,26 +1074,29 @@ function KolProfileForm({
             </button>
           </div>
         ) : (
-          <div className="flex items-center justify-end gap-2">
-            {dirty && <span className="mr-auto text-xs text-gray-11">Unsaved changes.</span>}
-            {/* De quando é a foto dos dados — só com profile. Vai à esquerda;
-                se o aviso de rascunho já ocupou a ponta, fica ao lado dele. */}
-            <ProfileSnapshotLine profile={profile} className={dirty ? undefined : "mr-auto"} />
-            <button
-              type="button"
-              onClick={guardedClose}
-              className="flex h-12 items-center justify-center rounded-lg border border-gray-6 bg-gray-3 px-5 text-base font-semibold text-gray-12 transition-colors hover:bg-gray-4"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="flex h-12 items-center justify-center gap-2 rounded-lg bg-principal-9 px-5 text-base font-semibold text-gray-1 transition-colors hover:bg-principal-10"
-            >
-              <Pencil className="size-5" strokeWidth={2} />
-              Edit
-            </button>
+          <div className="flex flex-col gap-3">
+            <ProfileFootNotice name={state.name} />
+            <div className="flex items-center justify-end gap-2">
+              {dirty && <span className="mr-auto text-xs text-gray-11">Unsaved changes.</span>}
+              {/* Date of the data snapshot, only with a profile. Sits on the left;
+                  when the unsaved notice already took that end, it sits next to it. */}
+              <ProfileSnapshotLine profile={profile} className={dirty ? undefined : "mr-auto"} />
+              <button
+                type="button"
+                onClick={guardedClose}
+                className="flex h-12 items-center justify-center rounded-lg border border-gray-6 bg-gray-3 px-5 text-base font-semibold text-gray-12 transition-colors hover:bg-gray-4"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="flex h-12 items-center justify-center gap-2 rounded-lg bg-principal-9 px-5 text-base font-semibold text-gray-1 transition-colors hover:bg-principal-10"
+              >
+                <Pencil className="size-5" strokeWidth={2} />
+                Edit
+              </button>
+            </div>
           </div>
         )
       }

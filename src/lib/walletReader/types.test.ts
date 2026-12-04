@@ -87,6 +87,20 @@ describe("KOL_TYPES", () => {
   it("tipo desconhecido não quebra o mapa", () => {
     expect(KOL_TYPE_MAP["inexistente"]).toBeUndefined();
   });
+
+  it("offers exactly these trader types", () => {
+    expect(KOL_TYPES.map((t) => t.id)).toEqual([
+      "trencher",
+      "whale",
+      "alpha",
+      "sniper",
+      "degen",
+      "copytrader",
+      "dev",
+      "alphadev",
+      "influencer",
+    ]);
+  });
 });
 
 describe("avatar do KOL", () => {

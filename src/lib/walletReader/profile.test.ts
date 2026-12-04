@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { KOL_TIERS } from "./types";
 import {
+  AMBER_CHIP,
   FARM_RISK,
   FARM_RISK_ORDER,
+  NEUTRAL_CHIP,
+  RISK_NAME,
+  alertTagStyle,
   attributeLabel,
   compact,
+  correctionMailto,
   farmRiskOf,
   formatAsOf,
   hasRiskBadge,
@@ -14,6 +19,7 @@ import {
   normalizeKolProfile,
   pct,
   pnlColor,
+  readOnLabel,
   safeHttpUrl,
   traitIcon,
   traitLabel,
@@ -105,6 +111,69 @@ describe("formatAsOf", () => {
   });
 });
 
+describe("readOnLabel", () => {
+  it("formats the reading date without timezone drift", () => {
+    expect(readOnLabel("2026-12-03")).toBe("Read on Dec 3, 2026");
+    expect(readOnLabel("2026-01-31")).toBe("Read on Jan 31, 2026");
+    // A time part does not move the written day.
+    expect(readOnLabel("2026-12-03T00:30:00.000Z")).toBe("Read on Dec 3, 2026");
+  });
+
+  it("returns null when the date is missing or not a calendar date", () => {
+    expect(readOnLabel(undefined)).toBeNull();
+    expect(readOnLabel(null)).toBeNull();
+    expect(readOnLabel("")).toBeNull();
+    expect(readOnLabel("yesterday")).toBeNull();
+    expect(readOnLabel("2026-13-01")).toBeNull();
+  });
+});
+
+describe("alertTagStyle", () => {
+  it("paints legal and third-party classes in amber", () => {
+    for (const kind of ["Legal record", "Legal proceeding", "Third-party report"]) {
+      expect(alertTagStyle(kind), kind).toEqual({ tone: "amber", className: AMBER_CHIP });
+    }
+  });
+
+  it("keeps public allegations neutral, with a tooltip", () => {
+    expect(alertTagStyle("Public allegation")).toEqual({
+      tone: "neutral",
+      className: NEUTRAL_CHIP,
+      title: "Not independently verified",
+    });
+  });
+
+  it("keeps disclosures, notes and unknown classes neutral", () => {
+    for (const kind of ["Disclosure", "Note", "Something new", ""]) {
+      expect(alertTagStyle(kind), kind).toEqual({ tone: "neutral", className: NEUTRAL_CHIP });
+    }
+  });
+
+  it("never uses red", () => {
+    for (const kind of [
+      "Legal record",
+      "Legal proceeding",
+      "Third-party report",
+      "Public allegation",
+      "Disclosure",
+      "Note",
+    ]) {
+      expect(alertTagStyle(kind).className, kind).not.toMatch(/vermelho/);
+    }
+  });
+});
+
+describe("correctionMailto", () => {
+  it("fills the subject with the profile name, URL-encoded", () => {
+    expect(correctionMailto("Mock Whale")).toBe(
+      "mailto:contact@deepalpha.fun?subject=Correction%3A%20Mock%20Whale",
+    );
+    expect(correctionMailto(" A&B ")).toBe(
+      "mailto:contact@deepalpha.fun?subject=Correction%3A%20A%26B",
+    );
+  });
+});
+
 describe("safeHttpUrl", () => {
   it("aceita só http e https", () => {
     expect(safeHttpUrl("https://example.com/a")).toBe("https://example.com/a");
@@ -145,6 +214,13 @@ describe("FARM_RISK", () => {
     }
   });
 
+  it("builds the band titles from the risk name", () => {
+    expect(RISK_NAME).toBe("Farm risk");
+    expect(FARM_RISK.high.title).toBe("High farm risk");
+    expect(FARM_RISK.medium.title).toBe("Elevated farm risk");
+    expect(FARM_RISK.low.title).toBe("Moderate farm risk");
+  });
+
   it("só risco médio e alto têm selo no avatar", () => {
     expect(FARM_RISK_ORDER.filter(hasRiskBadge)).toEqual(["medium", "high"]);
     expect(FARM_RISK.high.badge).toBeTruthy();
@@ -173,6 +249,14 @@ describe("traits e atributos", () => {
       expect(traitLabel(id), id).not.toBe(id);
     }
     expect(traitLabel("diamondHands")).toBe("Diamond hands");
+  });
+
+  it("names the measured patterns", () => {
+    expect(traitLabel("washFlag")).toBe("GMGN wash label");
+    expect(traitLabel("sprayAndPray")).toBe("Wide token spread");
+    expect(traitLabel("serialDeployer")).toBe("Token launcher");
+    expect(traitLabel("oneHit")).toBe("Concentrated profit");
+    expect(traitLabel("botSwarm")).toBe("Followed by bots");
   });
 
   it("id desconhecido cai no ícone neutro e mostra o próprio id", () => {

@@ -210,11 +210,26 @@ describe("LeaderboardScreen", () => {
     expect(screen.getByText("Motion & reach")).toBeInTheDocument();
     expect(screen.getByText("5x hunter")).toHaveAttribute("title", "Several 5x tokens");
     // Sem motivos: a explicação da faixa de risco.
-    expect(screen.getByText(/No farming pattern found in the data we read/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/None of the patterns we measure showed up in the data we read/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("On-record items")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open X profile" })).toHaveAttribute(
       "href",
       "https://x.com/trader1",
     );
+  });
+
+  it("labels the item count as on-record items, singular and plural", async () => {
+    wireTraders(2, (i) => trader(i, { alerts: i }));
+    renderWithQuery(<LeaderboardScreen />);
+    await screen.findByText("Trader 1");
+
+    expect(screen.getByRole("img", { name: "1 on-record item" })).toHaveAttribute(
+      "title",
+      "1 on-record item",
+    );
+    expect(screen.getByRole("img", { name: "2 on-record items" })).toBeInTheDocument();
   });
 
   it("'Open profile' abre o modal do KOL quando o trader está no índice", async () => {
@@ -292,7 +307,7 @@ describe("LeaderboardScreen", () => {
     await user.click(screen.getByRole("button", { name: /Wallets/ }));
     const walletBox = await screen.findByRole("checkbox", { name: `Select wallet ${trader(1).wallets[0]}` });
     expect(walletBox).toBeChecked();
-    expect(screen.getByText("Wash flag")).toBeInTheDocument();
+    expect(screen.getByText("GMGN wash label")).toHaveClass("text-amber-11");
     expect(screen.getByText("Deployer")).toBeInTheDocument();
     await user.click(walletBox);
     expect(screen.getByText("1 wallet selected")).toBeInTheDocument();
