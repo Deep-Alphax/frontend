@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 
 /**
@@ -6,6 +5,12 @@ import { Button } from "@/components/ui/Button";
  * Coluna única centrada (sem split): logo, ícone 3D de check, mensagem e CTA.
  * O cadastro já autologou (cookies de sessão setados) — "Acessar plataforma"
  * leva para a raiz.
+ *
+ * O CTA é um `<a>` comum, não `next/link`: "/" depende do cookie (deslogado
+ * recebe a landing) e o router do Next pode ter a landing guardada sob "/"
+ * desde antes do cadastro. O carregamento inteiro deixa o proxy decidir de
+ * novo, agora com sessão. Como link de verdade, funciona antes de hidratar e
+ * com teclado, e abre em nova aba.
  */
 export function RegisterSuccess() {
   return (
@@ -51,7 +56,8 @@ export function RegisterSuccess() {
         </div>
 
         <Button asChild>
-          <Link href="/">Access platform</Link>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- carregamento inteiro de propósito (ver o comentário do componente) */}
+          <a href="/">Access platform</a>
         </Button>
       </div>
 

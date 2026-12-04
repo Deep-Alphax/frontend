@@ -4,7 +4,8 @@ import type { NextRequest } from "next/server";
 /**
  * Middleware do Next 16 (arquivo `proxy.ts`, função `proxy`).
  * Faz duas coisas:
- *   1. Gate de navegação por sessão (UX, não segurança) via cookie-dica.
+ *   1. Gate de navegação por sessão (UX, não segurança) via cookie-dica. Inclui
+ *      decidir o que "/" mostra: deslogado vê a landing pública, logado o app.
  *   2. Aplica os security headers da aplicação (fonte ÚNICA — inclui a CSP).
  */
 
@@ -18,11 +19,24 @@ import type { NextRequest } from "next/server";
  */
 const SESSION_HINT_COOKIE = "pt_authed_client";
 
-/** Rotas acessíveis SEM sessão (Home pública + login/cadastro/recuperação/callbacks OAuth). */
+/**
+ * Rota interna da landing pública. Quem está deslogado a recebe em "/" por
+ * rewrite (a URL do navegador continua "/"); acesso direto volta para "/",
+ * para a landing ter uma URL só.
+ */
+const LANDING_PATH = "/welcome";
+
+/**
+ * Rotas acessíveis SEM sessão (Home, arquivos de crawler e as telas de
+ * login/cadastro/recuperação/callbacks OAuth).
+ */
 function isPublicPath(pathname: string): boolean {
-  // Home é pública: deslogado vê o header sem conta + CTA "Acessar plataforma"
-  // que leva ao login. A API e as demais telas seguem protegidas.
+  // Home é pública: deslogado recebe a landing (rewrite em `proxy`), logado o
+  // app. A API e as demais telas seguem protegidas.
   if (pathname === "/") return true;
+  // Crawlers chegam sem sessão; com o redirect para o /login eles nunca liam
+  // o robots.txt nem o sitemap.
+  if (pathname === "/robots.txt" || pathname === "/sitemap.xml") return true;
   if (pathname === "/login") return true;
   if (pathname === "/register" || pathname.startsWith("/register/"))
     return true;
@@ -207,9 +221,26 @@ export function proxy(request: NextRequest) {
 
   const isAuthed = request.cookies.get(SESSION_HINT_COOKIE)?.value === "1";
 
+  // Acesso direto à rota interna da landing → "/" (com a query, para não perder
+  // `?ref=`/`?coupon=`). Vale com ou sem sessão: a landing só existe em "/".
+  if (pathname === LANDING_PATH) {
+    const home = request.nextUrl.clone();
+    home.pathname = "/";
+    return NextResponse.redirect(home);
+  }
+
   // Logado tentando abrir login/cadastro → Home.
   if (isAuthed && isAuthEntryPath(pathname)) {
     return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  // Deslogado em "/" → landing, por rewrite: a URL segue "/" e as duas páginas
+  // continuam estáticas. Os headers vão na resposta do rewrite; sem eles a
+  // landing sairia sem CSP.
+  if (!isAuthed && pathname === "/") {
+    const landing = request.nextUrl.clone();
+    landing.pathname = LANDING_PATH;
+    return withSecurityHeaders(NextResponse.rewrite(landing), isDev);
   }
 
   // Deslogado em rota protegida → login (preservando o destino em `next`).

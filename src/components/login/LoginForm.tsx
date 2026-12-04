@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,7 +21,6 @@ import { TURNSTILE_SITE_KEY } from "@/lib/env";
 const POST_LOGIN_REDIRECT = "/";
 
 export function LoginForm() {
-  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | undefined>();
 
@@ -54,8 +52,14 @@ export function LoginForm() {
         });
         return;
       }
+      // O toast fica na tela enquanto o próximo documento carrega.
       toast.success("Signed in successfully!");
-      router.replace(POST_LOGIN_REDIRECT);
+      // Carregamento inteiro, não `router.replace`: "/" agora depende do
+      // cookie (deslogado recebe a landing) e o router do Next pode ter a
+      // landing guardada sob "/" por até 300 s; um replace no cliente a
+      // mostraria a quem acabou de entrar. Recarregando, o proxy decide de
+      // novo com o cookie novo (o callback OAuth já faz assim).
+      window.location.replace(POST_LOGIN_REDIRECT);
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
@@ -66,7 +70,11 @@ export function LoginForm() {
 
   // Em prod (site key configurada) exigimos o token antes de habilitar o envio.
   const awaitingTurnstile = Boolean(TURNSTILE_SITE_KEY) && !turnstileToken;
-  const isSubmitting = loginMutation.isPending;
+  // Depois do login a página recarrega; até o novo documento chegar, o botão
+  // segue em "Signing in..." para não reenviar o formulário. O 2FA não navega.
+  const isRedirecting =
+    loginMutation.isSuccess && !isMfaChallenge(loginMutation.data);
+  const isSubmitting = loginMutation.isPending || isRedirecting;
 
   return (
     <form onSubmit={onSubmit} className="flex w-full flex-col gap-8" noValidate>
