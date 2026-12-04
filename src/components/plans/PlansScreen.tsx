@@ -6,6 +6,7 @@ import { PlansBackground } from "@/components/plans/PlansBackground";
 import { TEXT_TRIM } from "@/components/plans/textTrim";
 import { PRO_PRICE_USD } from "@/lib/billing/price";
 import { cn } from "@/lib/cn";
+import { FOUNDING_OFFER } from "@/lib/landing/offer";
 
 /*
  * Tela de Planos (Figma 972:24788).
@@ -21,14 +22,23 @@ import { cn } from "@/lib/cn";
  *
  * A linha do índice não sai dessa tabela: o acesso é por KOL. O Free abre os
  * perfis marcados como Free no admin e vê os outros como card com cadeado. O
- * texto é o mesmo da página pública (`components/landing`): mudou lá, mude aqui.
+ * texto segue o da página pública (`components/landing`): mudou lá, mude aqui.
  */
 const FREE_FEATURES: PlanFeature[] = [
   { title: "Monitored groups", detail: "A selection of groups" },
-  { title: "KOL index", detail: "A selection of KOL profiles" },
-  { title: "Tracked wallets", detail: "Your own wallet" },
+  {
+    title: "KOL index",
+    detail: "A selection of KOL profiles, with level, trading style and farm risk",
+  },
+  { title: "Tracked wallets", detail: "Your own wallet, with PnL net of fees" },
   { title: "Alerts", detail: "1 alert" },
 ];
+
+/*
+ * Mesma chave do bloco "Founding Members" da página pública: ligada, o card
+ * Free ganha a faixa do rodapé; desligada, o card volta a ser como era.
+ */
+const FREE_FOOTNOTE = FOUNDING_OFFER.enabled ? "Founding Member spots are coming" : undefined;
 
 const PRO_FEATURES: PlanFeature[] = [
   { title: "Monitored groups", detail: "Every group we monitor" },
@@ -81,6 +91,7 @@ export function PlansScreen() {
               }
               cta={<PlanCta tone="free" />}
               features={FREE_FEATURES}
+              footnote={FREE_FOOTNOTE}
             />
 
             <PlanCard
