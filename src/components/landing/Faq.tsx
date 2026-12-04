@@ -52,7 +52,10 @@ const ITEMS: Item[] = [
       <p>
         Your PnL comes from your on-chain transactions, net of fees, gas, tip and slippage. A call
         counts as a hit when the token reaches 2x within 24 hours of the call. KOL PnL and win
-        rate are dated snapshots of their public wallets. Levels and farm risk are our own ratings.
+        rate are dated snapshots of their public wallets. Levels and farm risk are our own ratings.{" "}
+        <Link href="/methodology" className={TEXT_LINK}>
+          Read the methodology
+        </Link>
       </p>
     ),
   },

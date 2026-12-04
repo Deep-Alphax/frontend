@@ -87,7 +87,7 @@ describe("proxy: '/' e a landing", () => {
 });
 
 describe("proxy: rotas públicas novas", () => {
-  it.each(["/plans", "/plans?coupon=TEST-CODE", "/robots.txt", "/sitemap.xml"])(
+  it.each(["/plans", "/plans?coupon=TEST-CODE", "/robots.txt", "/sitemap.xml", "/methodology"])(
     "deslogado em %s não é redirecionado",
     (path) => {
       const res = hit(path);
@@ -105,6 +105,8 @@ describe("proxy: rotas protegidas continuam protegidas", () => {
   it.each([
     ["/plans/anything", "/plans/anything"],
     ["/plansx", "/plansx"],
+    ["/methodology/anything", "/methodology/anything"],
+    ["/methodologyx", "/methodologyx"],
     ["/radar", "/radar"],
     ["/wallet-reader", "/wallet-reader"],
     ["/admin", "/admin"],
@@ -255,6 +257,7 @@ describe("proxy: matcher", () => {
   it.each([
     ["/", true],
     ["/plans", true],
+    ["/methodology", true],
     ["/robots.txt", true],
     ["/sitemap.xml", true],
     ["/welcome", true],

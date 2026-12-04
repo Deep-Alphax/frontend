@@ -35,6 +35,9 @@ export function LandingFooter() {
             <Link href="/plans" className={FOOTER_LINK}>
               Plans
             </Link>
+            <Link href="/methodology" className={FOOTER_LINK}>
+              Methodology
+            </Link>
             <Link href="/login" className={FOOTER_LINK}>
               Sign in
             </Link>

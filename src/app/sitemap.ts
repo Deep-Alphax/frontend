@@ -4,9 +4,13 @@ import type { MetadataRoute } from "next";
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL;
 
 /**
- * Sitemap só com a Home (a landing pública). /plans é noindex e não entra.
+ * Sitemap com as páginas públicas que podem ser indexadas: a Home (a landing
+ * pública) e a metodologia. /plans é noindex e não entra.
  * Sem a URL do site no build, sai vazio em vez de apontar para localhost.
  */
+const PUBLIC_PAGES = ["/", "/methodology"];
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  return SITE_URL ? [{ url: new URL("/", SITE_URL).toString() }] : [];
+  if (!SITE_URL) return [];
+  return PUBLIC_PAGES.map((path) => ({ url: new URL(path, SITE_URL).toString() }));
 }

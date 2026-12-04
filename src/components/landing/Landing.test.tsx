@@ -92,6 +92,19 @@ describe("Landing", () => {
     expect(hero).toHaveAttribute("fetchpriority", "high");
   });
 
+  it("o rodapé e as perguntas levam à metodologia", () => {
+    render(<Landing />);
+    const footerNav = screen.getByRole("navigation", { name: "Footer" });
+    expect(within(footerNav).getByRole("link", { name: "Methodology" })).toHaveAttribute(
+      "href",
+      "/methodology",
+    );
+    expect(screen.getByRole("link", { name: "Read the methodology" })).toHaveAttribute(
+      "href",
+      "/methodology",
+    );
+  });
+
   it("traz o aviso de risco no rodapé", () => {
     render(<Landing />);
     const footer = screen.getByRole("contentinfo");

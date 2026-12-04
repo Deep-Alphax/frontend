@@ -19,13 +19,13 @@ afterEach(() => {
 });
 
 describe("robots.txt e sitemap.xml", () => {
-  it("com a URL do site, o robots aponta o sitemap e o sitemap lista só a home", async () => {
+  it("com a URL do site, o robots aponta o sitemap e o sitemap lista as páginas públicas", async () => {
     const { robots, sitemap } = await load(SITE);
     expect(robots).toEqual({
       rules: { userAgent: "*", disallow: "/login?" },
       sitemap: `${SITE}/sitemap.xml`,
     });
-    expect(sitemap).toEqual([{ url: `${SITE}/` }]);
+    expect(sitemap).toEqual([{ url: `${SITE}/` }, { url: `${SITE}/methodology` }]);
   });
 
   it("sem a URL do site, nada aponta para localhost", async () => {
