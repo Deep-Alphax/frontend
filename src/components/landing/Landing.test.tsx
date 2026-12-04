@@ -92,6 +92,29 @@ describe("Landing", () => {
     expect(hero).toHaveAttribute("fetchpriority", "high");
   });
 
+  it("Radar, Tracker, alertas e Mentorship levam o selo Pro; índice e auditoria não", () => {
+    render(<Landing />);
+    const tools = screen.getByRole("region", { name: "Six tools, one account." });
+    const card = (name: string) => {
+      const li = within(tools).getByRole("heading", { level: 3, name }).closest("li");
+      if (!li) throw new Error(`card não encontrado: ${name}`);
+      return li;
+    };
+    for (const name of ["Tracker", "Radar", "Alerts", "Mentorship"]) {
+      expect(within(card(name)).getByText("Pro")).toBeInTheDocument();
+    }
+    for (const name of ["KOL index", "Wallet audit"]) {
+      expect(within(card(name)).queryByText("Pro")).not.toBeInTheDocument();
+    }
+  });
+
+  it("a página não promete Radar nem alerta ao Free", () => {
+    render(<Landing />);
+    expect(document.body).not.toHaveTextContent(
+      /selection on Free|alert on Free|selection of the groups|three minutes/i,
+    );
+  });
+
   it("o rodapé e as perguntas levam à metodologia", () => {
     render(<Landing />);
     const footerNav = screen.getByRole("navigation", { name: "Footer" });

@@ -11,7 +11,7 @@ import { H2, INNER, LEAD, PRO_CHIP, SHELL } from "@/components/landing/styles";
 interface Tool {
   name: string;
   Icon: LucideIcon;
-  /** Tela inteira só no Pro (Tracker e Mentoria). */
+  /** Só no Pro (Tracker, Radar, alertas e Mentoria). */
   proOnly: boolean;
   line: string;
 }
@@ -32,8 +32,8 @@ const TOOLS: Tool[] = [
   {
     name: "Radar",
     Icon: Radar,
-    proOnly: false,
-    line: "One live feed of the call groups we monitor. A selection on Free, every group on Pro.",
+    proOnly: true,
+    line: "One live feed of every call group we monitor.",
   },
   {
     name: "Wallet audit",
@@ -44,8 +44,8 @@ const TOOLS: Tool[] = [
   {
     name: "Alerts",
     Icon: BellRing,
-    proOnly: false,
-    line: "A ping when a caller posts, a channel moves or a ticker gets mentioned. 1 alert on Free, unlimited on Pro.",
+    proOnly: true,
+    line: "A ping when a caller posts, a channel moves or a ticker gets mentioned, in the app and as push notifications.",
   },
   {
     name: "Mentorship",
@@ -64,8 +64,8 @@ export function ToolsGrid() {
             Six tools, one account.
           </h2>
           <p className={LEAD}>
-            Free covers the basics. Pro opens every KOL profile, every group we monitor, the
-            Tracker and Mentorship.
+            Free opens a selection of KOL profiles and audits your own wallet. Pro adds the
+            Radar, every KOL profile, the Tracker, alerts and Mentorship.
           </p>
         </div>
 

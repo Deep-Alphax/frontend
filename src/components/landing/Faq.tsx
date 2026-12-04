@@ -6,8 +6,8 @@ import { FOCUS, H2, INNER, SHELL, TEXT_LINK } from "@/components/landing/styles"
 
 /*
  * Perguntas frequentes com <details>: abre e fecha sem JavaScript, funciona no
- * teclado e o conteúdo fica no HTML para busca. A resposta do Free descreve
- * o que a conta gratuita abre hoje.
+ * teclado e o conteúdo fica no HTML para busca. A resposta do Free segue a
+ * vitrine de /plans: Radar e alertas são do Pro.
  */
 interface Item {
   q: string;
@@ -37,9 +37,9 @@ const ITEMS: Item[] = [
     q: "What do I get for free?",
     a: (
       <p>
-        A selection of the groups we monitor, a selection of KOL profiles, 1 tracked wallet and 1
-        alert. Pro opens every group and every KOL profile, with their wallets, sidewallets and
-        copytraders, plus up to 20 tracked wallets and unlimited alerts.{" "}
+        A selection of KOL profiles and 1 tracked wallet, with your PnL net of fees. Pro adds the
+        Radar with every group we monitor, every KOL profile with their wallets, sidewallets and
+        copytraders, up to 20 tracked wallets, alerts, the Tracker and Mentorship.{" "}
         <Link href="/plans" className={TEXT_LINK}>
           Compare plans
         </Link>
