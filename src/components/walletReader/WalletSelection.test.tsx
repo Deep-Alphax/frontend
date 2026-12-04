@@ -8,7 +8,7 @@ import { WalletReaderScreen } from "./WalletReaderScreen";
 import { KolProfileModal } from "./KolProfileModal";
 import { useKolIndex } from "@/lib/walletReader/useKolIndex";
 import * as api from "@/lib/api/walletReader";
-import type { KolExportEntry, KolIndexPage, KolListItem } from "@/lib/api/walletReader";
+import type { KolIndexPage, KolListItem, KolSelection } from "@/lib/api/walletReader";
 import type { KolState } from "@/lib/walletReader/types";
 
 vi.mock("@/lib/api/walletReader");
@@ -45,26 +45,15 @@ const page = (over: Partial<KolIndexPage> = {}): KolIndexPage => ({
   ...over,
 });
 
-const exportEntry = (id: string, wallets: string[], squads: string[] = []): KolExportEntry => ({
-  id,
-  name: id,
-  relevance: 80,
-  tier: "alpha",
-  types: [],
-  squads,
-  twitter: "",
-  notes: "",
-  wallets: wallets.map((address, i) => ({ name: `${id}-w${i}`, address })),
-  walletCount: wallets.length,
-  isCustom: false,
-});
-
-const backup = (kols: KolExportEntry[]) => ({
-  version: 1 as const,
-  exportedAt: "2026-11-28T00:00:00.000Z",
-  kols,
-  overrides: {},
-  customIds: [],
+/** Resposta da rota de seleção: `[id, carteiras, grupos]` por KOL. */
+const selection = (kols: Array<[string, string[], string[]?]>): KolSelection => ({
+  kols: kols.map(([id, wallets, squads = []]) => ({
+    id,
+    name: id,
+    squads,
+    wallets: wallets.map((address, i) => ({ name: `${id}-w${i}`, address })),
+  })),
+  walletCount: new Set(kols.flatMap(([, wallets]) => wallets)).size,
 });
 
 beforeEach(() => {
@@ -73,11 +62,14 @@ beforeEach(() => {
 });
 
 describe("Índice — 'Select all in this filter'", () => {
-  it("usa a rota de backup com os filtros atuais e junta wallet repetida", async () => {
+  it("usa a rota de seleção com os filtros atuais e junta wallet repetida", async () => {
     const user = userEvent.setup();
     const write = vi.spyOn(navigator.clipboard, "writeText");
-    vi.mocked(api.exportKolBackup).mockResolvedValue(
-      backup([exportEntry("k1", ["A1", "Shared"], ["Lair"]), exportEntry("k2", ["Shared"], ["FnF"])]),
+    vi.mocked(api.getKolSelection).mockResolvedValue(
+      selection([
+        ["k1", ["A1", "Shared"], ["Alpha"]],
+        ["k2", ["Shared"], ["Beta"]],
+      ]),
     );
     renderWithQuery(<WalletReaderScreen />);
     await screen.findByText("Ansem");
@@ -89,21 +81,22 @@ describe("Índice — 'Select all in this filter'", () => {
     await user.click(screen.getByRole("button", { name: "Select all in this filter" }));
 
     expect(await screen.findByText("2 wallets selected")).toBeInTheDocument();
-    expect(api.exportKolBackup).toHaveBeenCalledWith(
+    expect(api.getKolSelection).toHaveBeenCalledWith(
       expect.objectContaining({ search: "ans", view: "all", sort: "relevance" }),
     );
+    expect(api.exportKolBackup).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: /Copy/ }));
+    await user.click(screen.getByRole("button", { name: "Copy" }));
     const payload = JSON.parse(write.mock.calls.at(-1)![0]);
     expect(payload.map((w: { trackedWalletAddress: string }) => w.trackedWalletAddress)).toEqual(["A1", "Shared"]);
-    expect(payload[1].groups).toEqual(["Main", "Lair", "FnF"]);
+    expect(payload[1].groups).toEqual(["Main", "Alpha", "Beta"]);
   });
 
   it("acima de 500 wallets pede confirmação; recusar não marca nada", async () => {
     const user = userEvent.setup();
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const many = Array.from({ length: 501 }, (_, i) => `W${i}`);
-    vi.mocked(api.exportKolBackup).mockResolvedValue(backup([exportEntry("k1", many)]));
+    vi.mocked(api.getKolSelection).mockResolvedValue(selection([["k1", many]]));
     renderWithQuery(<WalletReaderScreen />);
     await screen.findByText("Ansem");
 
@@ -223,5 +216,55 @@ describe("Perfil do KOL — 'Select all wallets'", () => {
     await user.click(await screen.findByRole("tab", { name: /^Wallets/ }));
     expect(screen.getByText("See the 2 wallets of this KOL")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Select all wallets" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Índice — 'Select all' recusado e 'Export backup'", () => {
+  it("seleção recusada pelo servidor não marca nada", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getKolSelection).mockRejectedValue(new Error("too large"));
+    renderWithQuery(<WalletReaderScreen />);
+    await screen.findByText("Ansem");
+
+    await user.click(screen.getByRole("button", { name: "Select all in this filter" }));
+    await waitFor(() => expect(api.getKolSelection).toHaveBeenCalled());
+    expect(screen.queryByText(/wallets? selected/)).not.toBeInTheDocument();
+  });
+
+  it("export conta os KOLs criados e as edições, e baixa o arquivo", async () => {
+    const user = userEvent.setup();
+    const createUrl = vi.fn(() => "blob:x");
+    Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() });
+    vi.mocked(api.exportKolBackup).mockResolvedValue({
+      version: 1,
+      exportedAt: "2026-12-04T00:00:00.000Z",
+      kols: [],
+      overrides: { k1: { notes: "x" }, k2: { notes: "y" } },
+      customIds: [],
+    } as Awaited<ReturnType<typeof api.exportKolBackup>>);
+    renderWithQuery(<WalletReaderScreen />);
+    await screen.findByText("Ansem");
+
+    await user.click(screen.getByRole("button", { name: "Export backup" }));
+    await waitFor(() => expect(createUrl).toHaveBeenCalled());
+  });
+
+  it("sem KOL criado nem edição no recorte, não baixa nada", async () => {
+    const user = userEvent.setup();
+    const createUrl = vi.fn(() => "blob:x");
+    Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() });
+    vi.mocked(api.exportKolBackup).mockResolvedValue({
+      version: 1,
+      exportedAt: "2026-12-04T00:00:00.000Z",
+      kols: [],
+      overrides: {},
+      customIds: [],
+    });
+    renderWithQuery(<WalletReaderScreen />);
+    await screen.findByText("Ansem");
+
+    await user.click(screen.getByRole("button", { name: "Export backup" }));
+    await waitFor(() => expect(api.exportKolBackup).toHaveBeenCalled());
+    expect(createUrl).not.toHaveBeenCalled();
   });
 });

@@ -215,10 +215,10 @@ describe("FARM_RISK", () => {
   });
 
   it("builds the band titles from the risk name", () => {
-    expect(RISK_NAME).toBe("Farm risk");
-    expect(FARM_RISK.high.title).toBe("High farm risk");
-    expect(FARM_RISK.medium.title).toBe("Elevated farm risk");
-    expect(FARM_RISK.low.title).toBe("Moderate farm risk");
+    expect(RISK_NAME).toBe("Copy risk");
+    expect(FARM_RISK.high.title).toBe("High copy risk");
+    expect(FARM_RISK.medium.title).toBe("Elevated copy risk");
+    expect(FARM_RISK.low.title).toBe("Moderate copy risk");
   });
 
   it("só risco médio e alto têm selo no avatar", () => {

@@ -28,7 +28,7 @@ describe("KolCard — sem os dados do radar", () => {
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.queryByText("30D PnL")).toBeNull();
     expect(screen.queryByText("Win rate")).toBeNull();
-    expect(screen.queryByText("Farm risk")).toBeNull();
+    expect(screen.queryByText("Copy risk")).toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
     // O avatar continua filho direto do bloco de perfil (sem invólucro novo).
     expect(avatarOf(container).parentElement).toHaveClass("px-4", "py-5");
@@ -70,7 +70,7 @@ describe("KolCard — com os dados do radar", () => {
 
     expect(screen.getByText("30D PnL").nextElementSibling).toHaveTextContent("—");
     expect(screen.getByText("Win rate").nextElementSibling).toHaveTextContent("—");
-    expect(screen.getByText("Farm risk").nextElementSibling).toHaveTextContent("Not rated");
+    expect(screen.getByText("Copy risk").nextElementSibling).toHaveTextContent("Not rated");
     expect(screen.queryByRole("img")).toBeNull();
   });
 
@@ -94,13 +94,13 @@ describe("KolCard — com os dados do radar", () => {
     expect(pnl).toHaveTextContent("+$340K");
     expect(pnl).toHaveClass("text-green-11");
     expect(screen.getByText("Win rate").nextElementSibling).toHaveTextContent("55%");
-    const risk = screen.getByText("Farm risk").nextElementSibling!;
+    const risk = screen.getByText("Copy risk").nextElementSibling!;
     expect(risk).toHaveTextContent("High");
     expect(risk).toHaveClass("text-vermelho-11");
 
     // Selo de alerta preso ao avatar, com nome acessível e tooltip.
-    const badge = screen.getByRole("img", { name: "High farm risk" });
-    expect(badge).toHaveAttribute("title", "High farm risk");
+    const badge = screen.getByRole("img", { name: "High copy risk" });
+    expect(badge).toHaveAttribute("title", "High copy risk");
     expect(badge.parentElement).toBe(avatarOf(container).parentElement);
 
     // No máximo 3 medalhas; id desconhecido aparece com o próprio id.
@@ -119,22 +119,22 @@ describe("KolCard — com os dados do radar", () => {
     const { rerender } = render(
       <KolCard kol={{ ...base, farmRisk: "medium", pnl30d: -1200, winRate: 0.2 }} />,
     );
-    expect(screen.getByRole("img", { name: "Elevated farm risk" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Elevated copy risk" })).toBeInTheDocument();
     const pnl = screen.getByText("30D PnL").nextElementSibling!;
     expect(pnl).toHaveTextContent("−$1.2K");
     expect(pnl).toHaveClass("text-vermelho-11");
 
     rerender(<KolCard kol={{ ...base, farmRisk: "low", pnl30d: 10, winRate: 0.6 }} />);
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByText("Farm risk").nextElementSibling).toHaveTextContent("Moderate");
+    expect(screen.getByText("Copy risk").nextElementSibling).toHaveTextContent("Moderate");
 
     rerender(<KolCard kol={{ ...base, farmRisk: "profile" }} />);
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByText("Farm risk").nextElementSibling).toHaveTextContent("Profile");
+    expect(screen.getByText("Copy risk").nextElementSibling).toHaveTextContent("Profile");
   });
 
   it("faixa que este cliente não conhece vira 'Not rated', não quebra", () => {
     render(<KolCard kol={{ ...base, farmRisk: "extreme" as never }} />);
-    expect(screen.getByText("Farm risk").nextElementSibling).toHaveTextContent("Not rated");
+    expect(screen.getByText("Copy risk").nextElementSibling).toHaveTextContent("Not rated");
   });
 });
