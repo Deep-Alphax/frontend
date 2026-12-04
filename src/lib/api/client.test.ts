@@ -28,6 +28,17 @@ const validationBody = {
 };
 
 describe("getApiErrorMessage", () => {
+  it("limite da conta (429) mostra a mensagem do servidor", () => {
+    const body = { code: "ACCOUNT_LIMIT", message: "You reached the daily limit." };
+    expect(getApiErrorMessage(httpError(429, body))).toBe(body.message);
+  });
+
+  it("outro 429 segue com a mensagem genérica", () => {
+    expect(getApiErrorMessage(httpError(429, { message: "ThrottlerException" }))).toBe(
+      "Too many attempts. Wait a few minutes and try again.",
+    );
+  });
+
   it("erro de validação em OBJETO vira o texto dele, nunca o objeto", () => {
     const msg = getApiErrorMessage(httpError(400, validationBody), "fallback");
     expect(typeof msg).toBe("string");

@@ -256,6 +256,7 @@ export function WalletReaderScreen() {
     fetchNextPage,
     addKol,
     exportBackup,
+    selectionWallets,
     importBackup,
     importing,
     reset,
@@ -309,17 +310,17 @@ export function WalletReaderScreen() {
   };
 
   /**
-   * Marca TODAS as carteiras do recorte atual. Usa a rota de backup (a mesma
-   * do "Export backup", com os filtros da tela): a grade só tem a página que
-   * está mostrando, e os endereços nem vêm na listagem.
+   * Marca TODAS as carteiras do recorte atual, pela rota de seleção (com os
+   * filtros da tela): a grade só tem a página que está mostrando, e os
+   * endereços nem vêm na listagem.
    */
   const [selectingAll, setSelectingAll] = useState(false);
   const onSelectAllInFilter = async () => {
     setSelectingAll(true);
     try {
-      const backup = await exportBackup(params);
+      const selection = await selectionWallets(params);
       const picked: SelectedWallet[] = [];
-      for (const k of backup.kols ?? []) {
+      for (const k of selection.kols ?? []) {
         for (const w of k.wallets ?? []) {
           picked.push({ kolId: k.id, address: w.address, name: w.name, squads: k.squads ?? [] });
         }
@@ -351,12 +352,16 @@ export function WalletReaderScreen() {
   const onExport = async () => {
     setExporting(true);
     try {
-      // Exporta o que está FILTRADO na tela (antes ignorava os filtros e só
-      // trazia KOLs editados — filtrar e exportar dava arquivo vazio).
+      // Exporta as edições da conta no recorte da tela: os KOLs que ela
+      // criou e o que mudou nos outros. É o que o "Import backup" restaura.
       const backup = await exportBackup(params);
-      const n = backup.kols?.length ?? 0;
+      const ids = new Set([
+        ...(backup.kols ?? []).map((k) => k.id),
+        ...Object.keys(backup.overrides ?? {}),
+      ]);
+      const n = ids.size;
       if (n === 0) {
-        toast.error("No KOL matches the current filters.");
+        toast.error("Nothing to export: no edits in the current filters.");
         return;
       }
       downloadFile(backupFilename(), JSON.stringify(backup, null, 2), "application/json");

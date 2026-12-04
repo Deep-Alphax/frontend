@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/lib/api/client";
-import { exportKolBackup, getKolIndex } from "@/lib/api/walletReader";
+import { AxiosError, AxiosHeaders } from "axios";
+
+import { exportKolBackup, getKolIndex, getKolSelection } from "@/lib/api/walletReader";
 
 vi.mock("@/lib/api/client", () => ({ api: { get: vi.fn() } }));
 
@@ -52,5 +54,59 @@ describe("getKolIndex — filtros do radar", () => {
 
     expect(get).toHaveBeenCalledWith("/api/v1/wallet-reader/kols/backup", expect.anything());
     expect(lastParams()).toMatchObject({ risks: "low", view: "researched", sort: "winRate" });
+  });
+});
+
+describe("getKolSelection — 'Select all in this filter'", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const notFound = () =>
+    new AxiosError("x", "ERR_BAD_REQUEST", undefined, undefined, {
+      status: 404,
+      data: {},
+      statusText: "",
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    });
+
+  it("pede a rota de seleção com o recorte da tela, sem paginação", async () => {
+    get.mockResolvedValue({ data: { kols: [], walletCount: 0 } });
+    await getKolSelection({ risks: ["low"], view: "researched", sort: "pnl", limit: 50, offset: 100 });
+
+    expect(get).toHaveBeenCalledWith("/api/v1/wallet-reader/kols/wallets", expect.anything());
+    expect(lastParams()).toMatchObject({ risks: "low", view: "researched", sort: "pnl" });
+    expect(lastParams().limit).toBeUndefined();
+    expect(lastParams().offset).toBeUndefined();
+  });
+
+  it("servidor sem a rota (404): usa o export e conta endereços distintos", async () => {
+    get.mockRejectedValueOnce(notFound()).mockResolvedValueOnce({
+      data: {
+        kols: [
+          { id: "k1", name: "K1", squads: ["A"], wallets: [{ name: "a", address: "W1" }, { name: "b", address: "W2" }] },
+          { id: "k2", name: "K2", squads: [], wallets: [{ name: "c", address: "W2" }] },
+        ],
+        overrides: {},
+        customIds: [],
+      },
+    });
+    const out = await getKolSelection({ search: "k" });
+
+    expect(get.mock.calls.at(-1)![0]).toBe("/api/v1/wallet-reader/kols/backup");
+    expect(out.walletCount).toBe(2);
+    expect(out.kols.map((k) => k.id)).toEqual(["k1", "k2"]);
+  });
+
+  it("outro erro (ex.: recorte grande demais) sobe para a tela", async () => {
+    const err = new AxiosError("x", "ERR_BAD_REQUEST", undefined, undefined, {
+      status: 422,
+      data: { message: "These filters have 900 wallets." },
+      statusText: "",
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    });
+    get.mockRejectedValueOnce(err);
+    await expect(getKolSelection({})).rejects.toBe(err);
+    expect(get).toHaveBeenCalledTimes(1);
   });
 });

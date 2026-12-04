@@ -1,3 +1,5 @@
+import { isAxiosError } from "axios";
+
 import { api } from "@/lib/api/client";
 import type { KolAccess, KolState, ScanResult, ScanSummary, WalletRef } from "@/lib/walletReader/types";
 import type { FarmRisk, KolRadarSummary } from "@/lib/walletReader/profile";
@@ -238,19 +240,67 @@ export async function exportKolBackup(params: KolIndexParams = {}): Promise<{
   customIds: string[];
 }> {
   const { data } = await api.get("/api/v1/wallet-reader/kols/backup", {
-    params: {
-      search: params.search || undefined,
-      view: params.view && params.view !== "all" ? params.view : undefined,
-      tiers: listParam(params.tiers),
-      // O export usa o mesmo DTO de consulta da listagem no backend — sem isto
-      // o arquivo ignoraria o filtro de risco que está aplicado na tela.
-      risks: listParam(params.risks),
-      types: listParam(params.types),
-      squads: listParam(params.squads),
-      sort: params.sort,
-    },
+    params: sliceQuery(params),
   });
   return data;
+}
+
+/**
+ * Recorte da tela, sem paginação: o export e a seleção usam o mesmo DTO de
+ * consulta da listagem no backend (sem isto o filtro de risco aplicado na
+ * tela ficaria de fora).
+ */
+function sliceQuery(params: KolIndexParams) {
+  return {
+    search: params.search || undefined,
+    view: params.view && params.view !== "all" ? params.view : undefined,
+    tiers: listParam(params.tiers),
+    risks: listParam(params.risks),
+    types: listParam(params.types),
+    squads: listParam(params.squads),
+    sort: params.sort,
+  };
+}
+
+/** Carteiras de um KOL na seleção em massa. */
+export interface KolSelectionEntry {
+  id: string;
+  name: string;
+  squads: string[];
+  wallets: WalletRef[];
+}
+
+export interface KolSelection {
+  kols: KolSelectionEntry[];
+  /** Endereços distintos do recorte. */
+  walletCount: number;
+}
+
+/**
+ * GET /api/v1/wallet-reader/kols/wallets — as carteiras do recorte da tela,
+ * para o "Select all in this filter". Recorte grande demais volta 422 com a
+ * mensagem para a tela.
+ *
+ * Servidor ainda sem a rota (404): usa o export.
+ */
+export async function getKolSelection(params: KolIndexParams = {}): Promise<KolSelection> {
+  try {
+    const { data } = await api.get<KolSelection>("/api/v1/wallet-reader/kols/wallets", {
+      params: sliceQuery(params),
+    });
+    return data;
+  } catch (e) {
+    if (!isAxiosError(e) || e.response?.status !== 404) throw e;
+    const backup = await exportKolBackup(params);
+    const kols = (backup.kols ?? []).map((k) => ({
+      id: k.id,
+      name: k.name,
+      squads: k.squads ?? [],
+      wallets: k.wallets ?? [],
+    }));
+    const walletCount = new Set(kols.flatMap((k) => k.wallets.map((w) => w.address))).size;
+    return { kols, walletCount };
+  }
 }
 
 /** DELETE /api/v1/wallet-reader/kols — apaga TODAS as edições da conta. */

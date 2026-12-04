@@ -48,6 +48,8 @@ interface ApiErrorBody {
    */
   errors?: (string | { message?: unknown })[];
   error?: string;
+  /** `ACCOUNT_LIMIT`: limite da conta, com a mensagem pronta para a tela. */
+  code?: string;
 }
 
 /** Primeiro texto utilizável de `errors[]`, seja string ou `{ message }`. */
@@ -112,6 +114,8 @@ export function getApiErrorMessage(
   // Mapeamento por status (mais estável que depender do texto do backend).
   if (status === 401) return "Invalid email or password.";
   if (status === 409) return "This email is already registered.";
+  if (status === 429 && body?.code === "ACCOUNT_LIMIT" && typeof body.message === "string")
+    return body.message;
   if (status === 429)
     return "Too many attempts. Wait a few minutes and try again.";
   if (status === 0 || error.code === "ERR_NETWORK")
