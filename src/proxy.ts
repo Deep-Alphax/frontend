@@ -41,6 +41,7 @@ function isPublicPath(pathname: string): boolean {
   // o robots.txt nem o sitemap.
   if (pathname === "/robots.txt" || pathname === "/sitemap.xml") return true;
   if (pathname === "/login") return true;
+  if (pathname === "/methodology") return true;
   if (pathname === "/register" || pathname.startsWith("/register/"))
     return true;
   if (pathname.startsWith("/forgot-password")) return true;

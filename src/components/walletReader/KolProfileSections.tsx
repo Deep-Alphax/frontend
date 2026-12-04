@@ -7,14 +7,18 @@ import { cn } from "@/lib/cn";
 import { TraitIcon } from "@/components/walletReader/KolCard";
 import { KOL_TIERS, type TierSpec } from "@/lib/walletReader/types";
 import {
+  AMBER_CHIP,
   FARM_RISK,
+  alertTagStyle,
   attributeLabel,
   compact,
+  correctionMailto,
   formatAsOf,
   hold,
   money,
   pct,
   pnlColor,
+  readOnLabel,
   safeHttpUrl,
   type KolProfileAttribute,
   type KolProfileTrait,
@@ -134,11 +138,14 @@ export function ProfileTabs({
 function ProfileSection({
   label,
   count,
+  aside,
   last = false,
   children,
 }: {
   label: string;
   count?: string;
+  /** Optional element on the right of the label (e.g. a link). */
+  aside?: React.ReactNode;
   /** Última seção da aba — sem divisória embaixo. */
   last?: boolean;
   children: React.ReactNode;
@@ -148,6 +155,7 @@ function ProfileSection({
       <div className="flex items-center justify-between gap-3 text-sm leading-[1.3] text-gray-11">
         <p>{label}</p>
         {count && <p className="tabular-nums">{count}</p>}
+        {aside}
       </div>
       {children}
     </section>
@@ -184,6 +192,20 @@ function SourceLink({
       )}
     >
       {label} <ArrowUpRight className="size-3" strokeWidth={1.75} aria-hidden />
+    </a>
+  );
+}
+
+/** Link to the public methodology page, opened in a new tab. */
+function MethodologyLink() {
+  return (
+    <a
+      href="/methodology"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex shrink-0 items-center gap-1 text-xs text-secundaria-11 underline underline-offset-2 hover:text-secundaria-12"
+    >
+      How we read this <ArrowUpRight className="size-3" strokeWidth={1.75} aria-hidden />
     </a>
   );
 }
@@ -296,16 +318,14 @@ function Verdict({ profile }: { profile: KolRadarProfile | null }) {
   );
 }
 
-/** Chip de trait: buff na cor do nível, debuff sempre em vermelho. */
+/** Trait chip: buffs in the tier colour, debuffs (measured patterns) in amber. */
 function TraitChip({ trait, tier }: { trait: KolProfileTrait; tier: TierSpec }) {
   return (
     <span
       title={trait.why || undefined}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-[32px] border px-2.5 py-1.5 text-xs font-medium leading-[1.3]",
-        trait.kind === "buff"
-          ? [tier.chipBorder, tier.chipBg, tier.text]
-          : "border-vermelho-7 bg-vermelho-3 text-vermelho-11",
+        trait.kind === "buff" ? [tier.chipBorder, tier.chipBg, tier.text] : AMBER_CHIP,
       )}
     >
       <TraitIcon id={trait.id} className="size-3.5" />
@@ -359,7 +379,7 @@ export function ProfileOverview({
 
   return (
     <>
-      <ProfileSection label="Should you copy this wallet?">
+      <ProfileSection label="Should you copy this wallet?" aside={<MethodologyLink />}>
         <Verdict profile={profile} />
       </ProfileSection>
 
@@ -566,17 +586,14 @@ function Attributes({
   );
 }
 
-/** Etiqueta do alerta — "Allegation" é a única destacada (vermelho). */
+/** Class label of an on-record item, coloured by `alertTagStyle`. */
 function AlertTag({ kind }: { kind: string }) {
-  if (kind === "Allegation") {
-    return (
-      <span className="rounded-full border border-vermelho-7 bg-vermelho-2 px-2 py-0.5 text-xs text-vermelho-11">
-        Allegation
-      </span>
-    );
-  }
+  const style = alertTagStyle(kind);
   return (
-    <span className="rounded-full border border-gray-6 px-2 py-0.5 text-xs text-gray-11">
+    <span
+      title={style.title}
+      className={cn("rounded-full border px-2 py-0.5 text-xs", style.className)}
+    >
       {kind || "Note"}
     </span>
   );
@@ -679,7 +696,7 @@ export function WalletStatChips({ stat }: { stat: KolWalletStat }) {
       {stat.flags.map((flag, i) => (
         <span
           key={`${flag}-${i}`}
-          className="rounded-full border border-vermelho-7 bg-vermelho-2 px-2 py-0.5 text-xs text-vermelho-11"
+          className={cn("rounded-full border px-2 py-0.5 text-xs", AMBER_CHIP)}
         >
           {flag}
         </span>
@@ -787,11 +804,33 @@ export function ProfileSnapshotLine({
   profile: KolRadarProfile | null;
   className?: string;
 }) {
-  if (!profile || !profile.asOf) return null;
+  const readOn = readOnLabel(profile?.asOf);
+  if (!profile || !readOn) return null;
   return (
     <span className={cn("min-w-0 text-xs leading-[1.3] text-gray-11", className)}>
-      Data snapshot {formatAsOf(profile.asOf)}
+      {readOn}
       {profile.sources.length > 0 && ` · ${profile.sources.join(", ")}`}
     </span>
+  );
+}
+
+/**
+ * Fixed notice at the foot of the profile, with the link to send a correction
+ * or a reply about this profile.
+ */
+export function ProfileFootNotice({ name }: { name: string }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-[1.3] text-gray-11">
+      <span>
+        Risk reading for copiers, built from public data. Not investment advice and not a judgment
+        of the trader.
+      </span>
+      <a
+        href={correctionMailto(name)}
+        className="text-secundaria-11 underline underline-offset-2 hover:text-secundaria-12"
+      >
+        Report an error or send your side
+      </a>
+    </p>
   );
 }

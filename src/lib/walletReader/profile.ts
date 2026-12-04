@@ -98,7 +98,7 @@ export interface KolProfileHistoryEntry {
 }
 
 export interface KolProfileAlert {
-  /** `"Allegation"` é destacado na tela. */
+  /** Class of the item, e.g. "Legal record" or "Note". Styled by `alertTagStyle`. */
   kind: string;
   text: string;
   source: string;
@@ -153,6 +153,9 @@ export interface KolRadarSummary {
 
 // ── Risco de farm ────────────────────────────────────────────────────────────
 
+/** Display name of the risk reading, used everywhere the name is printed. */
+export const RISK_NAME = "Farm risk";
+
 /**
  * Como cada faixa de risco aparece. É o único conceito visual novo da feature;
  * as cores são do próprio DS. Classes LITERAIS: o Tailwind v4 só emite o que é
@@ -182,9 +185,9 @@ export const FARM_RISK: Record<FarmRisk, FarmRiskSpec> = {
     id: "high",
     label: "High",
     facet: "High",
-    title: "High farm risk",
+    title: `High ${RISK_NAME.toLowerCase()}`,
     blurb:
-      "Signs that this trader profits from the people copying them. Copying every trade is not recommended.",
+      "Several measured patterns make this wallet hard to copy with the same result. Read the reasons. This is a risk reading, not a judgment of the trader.",
     text: "text-vermelho-11",
     box: "border-vermelho-7 bg-vermelho-2",
     badge: "border-vermelho-7 bg-vermelho-3 text-vermelho-11",
@@ -194,8 +197,8 @@ export const FARM_RISK: Record<FarmRisk, FarmRiskSpec> = {
     id: "medium",
     label: "Elevated",
     facet: "Elevated",
-    title: "Elevated farm risk",
-    blurb: "Some patterns here can hurt people who copy. Read the reasons before following.",
+    title: `Elevated ${RISK_NAME.toLowerCase()}`,
+    blurb: "Some measured patterns can hurt people who copy. Read the reasons.",
     text: "text-amber-11",
     box: "border-principal-7 bg-principal-2",
     badge: "border-principal-8 bg-principal-3 text-amber-11",
@@ -208,8 +211,9 @@ export const FARM_RISK: Record<FarmRisk, FarmRiskSpec> = {
     id: "low",
     label: "Moderate",
     facet: "Moderate",
-    title: "Moderate farm risk",
-    blurb: "No farming pattern found in the data we read. This is not a promise of profit.",
+    title: `Moderate ${RISK_NAME.toLowerCase()}`,
+    blurb:
+      "None of the patterns we measure showed up in the data we read. This is not a promise of profit.",
     text: "text-green-11",
     box: "border-green-7 bg-green-2",
     Icon: ShieldCheck,
@@ -270,13 +274,46 @@ const TRAITS: Record<string, { Icon: LucideIcon; label: string }> = {
   sharpPicker: { Icon: Crosshair, label: "Sharp picker" },
   sevenFigure: { Icon: Trophy, label: "7-figure lifetime" },
   smartMoney: { Icon: Users, label: "Smart money follows" },
-  washFlag: { Icon: Repeat, label: "Wash flag" },
+  washFlag: { Icon: Repeat, label: "GMGN wash label" },
   blinkTrades: { Icon: Zap, label: "Blink trades" },
-  sprayAndPray: { Icon: SprayCan, label: "Spray and pray" },
-  serialDeployer: { Icon: Factory, label: "Serial deployer" },
-  oneHit: { Icon: Dice5, label: "One-hit profit" },
-  botSwarm: { Icon: Bot, label: "Bot swarm" },
+  sprayAndPray: { Icon: SprayCan, label: "Wide token spread" },
+  serialDeployer: { Icon: Factory, label: "Token launcher" },
+  oneHit: { Icon: Dice5, label: "Concentrated profit" },
+  botSwarm: { Icon: Bot, label: "Followed by bots" },
 };
+
+/**
+ * Amber chip for measured patterns and on-record items (same tokens as the
+ * medium risk badge and the "Deployer" chip). Literal class string so that
+ * Tailwind emits it.
+ */
+export const AMBER_CHIP = "border-principal-8 bg-principal-3 text-amber-11";
+
+/** Neutral chip for context that is not adverse. */
+export const NEUTRAL_CHIP = "border-gray-6 text-gray-11";
+
+// ── On-record items (`research.alerts[].kind`) ───────────────────────────────
+
+/** Classes shown in amber. Any other class, known or not, is neutral gray. */
+const AMBER_ALERT_KINDS = new Set(["legal record", "legal proceeding", "third-party report"]);
+
+/**
+ * How the class label of an on-record item is painted. No class is red.
+ * "Public allegation" is neutral and carries a tooltip; an unknown class
+ * falls back to neutral.
+ */
+export function alertTagStyle(kind: string): {
+  tone: "amber" | "neutral";
+  className: string;
+  title?: string;
+} {
+  const key = kind.trim().toLowerCase();
+  if (AMBER_ALERT_KINDS.has(key)) return { tone: "amber", className: AMBER_CHIP };
+  if (key === "public allegation") {
+    return { tone: "neutral", className: NEUTRAL_CHIP, title: "Not independently verified" };
+  }
+  return { tone: "neutral", className: NEUTRAL_CHIP };
+}
 
 /** Ícone do trait; id que este cliente não conhece cai num ícone neutro. */
 export function traitIcon(id: string): LucideIcon {
@@ -411,6 +448,24 @@ export function formatAsOf(asOf: string | null | undefined): string {
   const month = MONTHS[Number(m[2]) - 1];
   if (!month) return asOf ?? "";
   return `${month} ${Number(m[3])}, ${m[1]}`;
+}
+
+/**
+ * "Read on Dec 3, 2026" for the date of the reading, or `null` when the date
+ * is missing or not a calendar date. Same timezone-safe parsing as `formatAsOf`.
+ */
+export function readOnLabel(asOf: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(asOf ?? "");
+  if (!m || !MONTHS[Number(m[2]) - 1]) return null;
+  return `Read on ${formatAsOf(asOf)}`;
+}
+
+/** Address that receives corrections and replies about a profile. */
+export const CORRECTIONS_EMAIL = "contact@deepalpha.fun";
+
+/** `mailto:` link for a correction about one profile, with the subject filled in. */
+export function correctionMailto(name: string): string {
+  return `mailto:${CORRECTIONS_EMAIL}?subject=${encodeURIComponent(`Correction: ${name.trim()}`)}`;
 }
 
 /**
