@@ -62,7 +62,7 @@ beforeEach(() => {
 });
 
 describe("WalletReaderScreen — filtros e ordenação do radar", () => {
-  it("mostra o recorte 'Researched' e a faceta 'Farm risk' com as contagens do servidor", async () => {
+  it("mostra o recorte 'Researched' e a faceta 'Copy risk' com as contagens do servidor", async () => {
     renderWithQuery(<WalletReaderScreen />);
     await screen.findByText("Ansem");
 
@@ -72,7 +72,7 @@ describe("WalletReaderScreen — filtros e ordenação do radar", () => {
     const sections = screen
       .getAllByRole("button", { expanded: true })
       .map((btn) => btn.textContent);
-    expect(sections).toEqual(["Relevance", "Farm risk", "Trader type"]);
+    expect(sections).toEqual(["Relevance", "Copy risk", "Trader type"]);
 
     expect(facet(/^Moderate/).closest("label")).toHaveTextContent("Moderate11");
     expect(facet(/^Elevated/).closest("label")).toHaveTextContent("Elevated7");
@@ -142,11 +142,11 @@ describe("WalletReaderScreen — filtros e ordenação do radar", () => {
     await screen.findByText("Ansem");
 
     expect(screen.getByText("+$340K")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "High farm risk" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "High copy risk" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "5x hunter" })).toBeInTheDocument();
     // O KOL sem profile aparece, só que sem leitura.
     const sapphire = screen.getByText("Sapphire").closest("article")!;
-    expect(within(sapphire).getByText("Farm risk").nextElementSibling).toHaveTextContent("Not rated");
+    expect(within(sapphire).getByText("Copy risk").nextElementSibling).toHaveTextContent("Not rated");
   });
 
   it("backend anterior ao radar: sem `byRisk` nem resumo, a tela abre como antes", async () => {
@@ -165,6 +165,6 @@ describe("WalletReaderScreen — filtros e ordenação do radar", () => {
     expect(screen.getByRole("button", { name: /^Researched/ })).toHaveTextContent("Researched0");
     // E o card não ganha a linha de números.
     expect(screen.queryByText("30D PnL")).toBeNull();
-    expect(screen.queryByText("Farm risk", { selector: "p" })).toBeNull();
+    expect(screen.queryByText("Copy risk", { selector: "p" })).toBeNull();
   });
 });

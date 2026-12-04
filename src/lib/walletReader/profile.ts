@@ -154,7 +154,7 @@ export interface KolRadarSummary {
 // ── Risco de farm ────────────────────────────────────────────────────────────
 
 /** Display name of the risk reading, used everywhere the name is printed. */
-export const RISK_NAME = "Farm risk";
+export const RISK_NAME = "Copy risk";
 
 /**
  * Como cada faixa de risco aparece. É o único conceito visual novo da feature;
@@ -241,7 +241,7 @@ export const FARM_RISK: Record<FarmRisk, FarmRiskSpec> = {
   },
 };
 
-/** Ordem da faceta "Farm risk" na rail. */
+/** Ordem da faceta "Copy risk" na rail. */
 export const FARM_RISK_ORDER: FarmRisk[] = ["low", "medium", "high", "profile", "unrated"];
 
 /**
