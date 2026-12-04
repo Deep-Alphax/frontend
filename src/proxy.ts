@@ -27,13 +27,16 @@ const SESSION_HINT_COOKIE = "pt_authed_client";
 const LANDING_PATH = "/welcome";
 
 /**
- * Rotas acessíveis SEM sessão (Home, arquivos de crawler e as telas de
+ * Rotas acessíveis SEM sessão (Home, planos, arquivos de crawler e as telas de
  * login/cadastro/recuperação/callbacks OAuth).
  */
 function isPublicPath(pathname: string): boolean {
   // Home é pública: deslogado recebe a landing (rewrite em `proxy`), logado o
   // app. A API e as demais telas seguem protegidas.
   if (pathname === "/") return true;
+  // Igualdade exata, nunca `startsWith`: uma subrota futura de /plans não pode
+  // ficar pública por acidente.
+  if (pathname === "/plans") return true;
   // Crawlers chegam sem sessão; com o redirect para o /login eles nunca liam
   // o robots.txt nem o sitemap.
   if (pathname === "/robots.txt" || pathname === "/sitemap.xml") return true;

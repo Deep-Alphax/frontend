@@ -87,7 +87,7 @@ describe("proxy: '/' e a landing", () => {
 });
 
 describe("proxy: rotas públicas novas", () => {
-  it.each(["/robots.txt", "/sitemap.xml"])(
+  it.each(["/plans", "/plans?coupon=TEST-CODE", "/robots.txt", "/sitemap.xml"])(
     "deslogado em %s não é redirecionado",
     (path) => {
       const res = hit(path);
@@ -95,11 +95,16 @@ describe("proxy: rotas públicas novas", () => {
       expect(res.headers.get("Content-Security-Policy")).toBeTruthy();
     },
   );
+
+  it("logado em /plans também passa", () => {
+    expectPassThrough(hit("/plans", AUTHED));
+  });
 });
 
 describe("proxy: rotas protegidas continuam protegidas", () => {
   it.each([
-    ["/plans", "/plans"],
+    ["/plans/anything", "/plans/anything"],
+    ["/plansx", "/plansx"],
     ["/radar", "/radar"],
     ["/wallet-reader", "/wallet-reader"],
     ["/admin", "/admin"],
@@ -125,6 +130,18 @@ describe("proxy: telas de entrada de auth", () => {
 });
 
 describe("proxy: entradas hostis nunca chegam a uma página protegida sem sessão", () => {
+  // O Next já normaliza "/plans/" (redirect 308 interno de trailing slash) e
+  // "//plans" (308 de barras repetidas) ANTES do proxy. Aqui o proxy recebe a
+  // URL crua, então o teste afirma o que ELE faz: não casa com a regra exata
+  // de /plans e manda para o login. Mais restritivo, nunca mais aberto.
+  it.each([
+    ["/plans/", "/plans/"],
+    ["/PLANS", "/PLANS"],
+    ["//plans", "//plans"],
+  ])("%s sem cookie vai para o login", (path, next) => {
+    expectLoginRedirect(hit(path), next);
+  });
+
   it("/welcome/..%2Fadmin não vira a landing nem abre o admin", () => {
     // `%2F` não é separador: o segmento não é "..", então o caminho não
     // colapsa e não é igual a /welcome. Cai na regra de rota protegida.
@@ -141,6 +158,11 @@ describe("proxy: entradas hostis nunca chegam a uma página protegida sem sessã
 
 describe("proxy: as igualdades exatas não vazam para vizinhos", () => {
   it.each([
+    ["/plans.txt", "/plans.txt"],
+    ["/plans%2F", "/plans%2F"],
+    ["/plans%2e", "/plans%2e"],
+    ["/plans;x", "/plans;x"],
+    ["/plans/checkout", "/plans/checkout"],
     ["/robots.txt/x", "/robots.txt/x"],
     ["/ROBOTS.TXT", "/ROBOTS.TXT"],
     ["/sitemap.xml/x", "/sitemap.xml/x"],
