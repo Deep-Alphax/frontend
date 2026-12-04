@@ -33,7 +33,7 @@ export function LevelsShowcase() {
           </h2>
           <p className={LEAD}>
             Seven levels, from Wood to Super alpha. Behind each crest there&apos;s a profile:
-            trading style, 30-day PnL, win rate and farm risk. A level reads the past. It
+            trading style, 30-day PnL, win rate and copy risk. A level reads the past. It
             doesn&apos;t promise the next trade.
           </p>
         </div>

@@ -21,7 +21,7 @@ const TOOLS: Tool[] = [
     name: "KOL index",
     Icon: Medal,
     proOnly: false,
-    line: "A level for every KOL, with trading style and farm risk on each profile. Free opens a selection of profiles. Pro opens all of them, with their wallets, sidewallets and copytraders.",
+    line: "A level for every KOL, with trading style and copy risk on each profile. Free opens a selection of profiles. Pro opens all of them, with their wallets, sidewallets and copytraders.",
   },
   {
     name: "Tracker",

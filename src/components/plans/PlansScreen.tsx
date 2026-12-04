@@ -32,7 +32,7 @@ const FREE_FEATURES: PlanFeature[] = [
   { title: "Monitored groups", detail: "Pro only" },
   {
     title: "KOL index",
-    detail: "A selection of KOL profiles, with level, trading style and farm risk",
+    detail: "A selection of KOL profiles, with level, trading style and copy risk",
   },
   { title: "Tracked wallets", detail: "Your own wallet, with PnL net of fees" },
   { title: "Alerts", detail: "Pro only" },

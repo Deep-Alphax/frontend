@@ -20,7 +20,7 @@ const STEPS = [
   },
   {
     title: "Check before you follow",
-    body: "Look up a KOL's level, trading style and farm risk before you act on their next call. Free opens a selection of KOLs, Pro opens all of them.",
+    body: "Look up a KOL's level, trading style and copy risk before you act on their next call. Free opens a selection of KOLs, Pro opens all of them.",
   },
 ] as const;
 

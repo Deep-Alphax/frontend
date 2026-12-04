@@ -210,7 +210,7 @@ function ExampleKolCard({ kol }: { kol: ExampleKol }) {
           <p className={cn(STAT_VALUE, "text-gray-12")}>{kol.winRate}</p>
         </div>
         <div className="flex min-w-0 flex-col gap-1 border-l border-gray-6 py-2 pl-3 pr-2">
-          <p className={STAT_LABEL}>Farm risk</p>
+          <p className={STAT_LABEL}>Copy risk</p>
           <p className={cn(STAT_VALUE, "flex items-center gap-1", kol.risk.tone)}>
             <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
             {kol.risk.label}
