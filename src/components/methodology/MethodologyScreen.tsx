@@ -81,7 +81,7 @@ export function MethodologyScreen() {
                 {"Profit and loss, win rate, holding time and tokens created, read from on-chain data providers."}
               </li>
               <li>
-                <strong className={STRONG}>Risk reading for copiers.</strong>{" "}
+                <strong className={STRONG}>Copy risk.</strong>{" "}
                 {"A band (Moderate, Elevated, High) built from measured patterns and from on-record items, each one listed as a reason."}
               </li>
               <li>
@@ -97,16 +97,16 @@ export function MethodologyScreen() {
 
           <Section title="Tiers">
             <p className={BODY}>
-              {"Tiers (Wood to Super Alpha) combine reach, market impact, track record and the risk reading. A tier describes relevance for people who follow the market. It is not a rating of the person's character."}
+              {"Tiers (Wood to Super Alpha) combine reach, market impact, track record and copy risk. A tier describes relevance for people who follow the market. It is not a rating of the person's character."}
             </p>
             <p className={BODY}>
-              {"Tiers and risk readings are not for sale. A trader who is a partner, affiliate or sponsor of Deep Alpha goes through the same model, and the commercial relationship is disclosed on the profile."}
+              {"Tiers and copy risk readings are not for sale. A trader who is a partner, affiliate or sponsor of Deep Alpha goes through the same model, and the commercial relationship is disclosed on the profile."}
             </p>
           </Section>
 
-          <Section title="The risk reading">
+          <Section title="Copy risk">
             <p className={BODY}>
-              {"The risk reading answers one question: how hard is it for someone who copies this wallet to get the same result? It looks at measured patterns such as very short holding times, a high number of tokens created from the same wallets, tokens that arrive by transfer instead of a buy, several linked wallets, and automated labels published by data providers. On-record items in adverse classes also count, and they are listed as a reason."}
+              {"Copy risk answers one question: how hard is it for someone who copies this wallet to get the same result? It looks at measured patterns such as very short holding times, a high number of tokens created from the same wallets, tokens that arrive by transfer instead of a buy, several linked wallets, and automated labels published by data providers. On-record items in adverse classes also count, and they are listed as a reason."}
             </p>
             <p className={BODY}>
               {"A high band means copying every trade is risky for the copier. It does not mean the trader did anything wrong."}

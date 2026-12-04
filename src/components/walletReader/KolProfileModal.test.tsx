@@ -564,7 +564,7 @@ describe("KolProfileModal — dados do radar", () => {
     expect(screen.getByText("Not rated yet")).toBeInTheDocument();
     expect(screen.getByText("No on-chain reading for this trader yet.")).toBeInTheDocument();
     // Sem leitura não há selo de risco, traits, alcance nem data de foto.
-    expect(screen.queryByRole("img", { name: /farm risk/i })).toBeNull();
+    expect(screen.queryByRole("img", { name: /copy risk/i })).toBeNull();
     expect(screen.queryByText("Traits")).toBeNull();
     expect(screen.queryByText(/followers/)).toBeNull();
     expect(screen.queryByText(/Read on/)).toBeNull();
@@ -594,12 +594,12 @@ describe("KolProfileModal — dados do radar", () => {
     server.kol.profile = highRisk();
     await open(user);
 
-    expect(screen.getByText("High farm risk")).toBeInTheDocument();
+    expect(screen.getByText("High copy risk")).toBeInTheDocument();
     expect(screen.getByText("92")).toBeInTheDocument();
     // Selo no avatar, com nome acessível e `title`.
-    expect(screen.getByRole("img", { name: "High farm risk" })).toHaveAttribute(
+    expect(screen.getByRole("img", { name: "High copy risk" })).toHaveAttribute(
       "title",
-      "High farm risk",
+      "High copy risk",
     );
 
     // Só os 4 primeiros motivos até pedir todos.
@@ -773,7 +773,7 @@ describe("KolProfileModal — dados do radar", () => {
     expect(screen.getByTitle("Realized PnL, 30 days")).toHaveTextContent("−$950");
     expect(screen.getByText("Sidewallets / Copytraders")).toBeInTheDocument();
     // A Overview saiu de cena junto com a aba.
-    expect(screen.queryByText("High farm risk")).toBeNull();
+    expect(screen.queryByText("High copy risk")).toBeNull();
   });
 
   it("navega entre as abas pelo teclado", async () => {
@@ -801,7 +801,7 @@ describe("KolProfileModal — dados do radar", () => {
     await openEditing(user);
 
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(screen.queryByRole("img", { name: "High farm risk" })).toBeNull();
+    expect(screen.queryByRole("img", { name: "High copy risk" })).toBeNull();
     expect(screen.queryByText("Affiliations")).toBeNull();
     expect(screen.queryByText(/Read on/)).toBeNull();
     // As carteiras seguem editáveis, sem os números do radar na linha.
@@ -822,7 +822,7 @@ describe("KolProfileModal — dados do radar", () => {
     await open(user);
 
     // A leitura pública (veredito) aparece normalmente.
-    expect(screen.getByText("High farm risk")).toBeInTheDocument();
+    expect(screen.getByText("High copy risk")).toBeInTheDocument();
     await openWalletsTab(user);
     expect(screen.getByText("See the 3 wallets of this KOL")).toBeInTheDocument();
     expect(screen.queryByText("GMGN label: wash trader")).toBeNull();

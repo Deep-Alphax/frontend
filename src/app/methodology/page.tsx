@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   // The root layout template appends " · Deep Alpha".
   title: "Methodology and editorial standards",
   description:
-    "How the Deep Alpha KOL index measures wallets, builds the risk reading, labels on-record items and handles corrections.",
+    "How the Deep Alpha KOL index measures wallets, builds the copy risk reading, labels on-record items and handles corrections.",
 };
 
 export default function MethodologyPage() {

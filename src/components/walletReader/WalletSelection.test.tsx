@@ -86,7 +86,7 @@ describe("Índice — 'Select all in this filter'", () => {
     );
     expect(api.exportKolBackup).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: /Copy/ }));
+    await user.click(screen.getByRole("button", { name: "Copy" }));
     const payload = JSON.parse(write.mock.calls.at(-1)![0]);
     expect(payload.map((w: { trackedWalletAddress: string }) => w.trackedWalletAddress)).toEqual(["A1", "Shared"]);
     expect(payload[1].groups).toEqual(["Main", "Alpha", "Beta"]);
