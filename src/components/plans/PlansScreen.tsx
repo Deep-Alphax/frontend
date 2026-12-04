@@ -1,5 +1,6 @@
 import { Topbar } from "@/components/home/Topbar";
 import { CouponRedeem } from "@/components/plans/CouponRedeem";
+import { KolCheckStrip } from "@/components/plans/KolCheckStrip";
 import { PlanCard, type PlanFeature } from "@/components/plans/PlanCard";
 import { PlanCta } from "@/components/plans/PlanCta";
 import { PlansBackground } from "@/components/plans/PlansBackground";
@@ -123,6 +124,10 @@ export function PlansScreen() {
               features={PRO_FEATURES}
               footnote="Costs less than one rug fee"
             />
+          </div>
+
+          <div className="flex w-full justify-center px-6">
+            <KolCheckStrip />
           </div>
         </main>
       </div>
