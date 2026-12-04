@@ -20,6 +20,7 @@ import {
 import { getFavorites, getFeedGroups } from "@/lib/api/feed";
 import { disablePush, enablePush, getPushState, type PushState } from "@/lib/alerts/push";
 import { toastApiError } from "@/lib/billing/planErrors";
+import { usePlan } from "@/lib/billing/usePlan";
 import { cn } from "@/lib/cn";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
 
@@ -39,17 +40,22 @@ const INPUT =
   "h-10 w-full rounded-lg border border-gray-6 bg-gray-2 px-3 text-sm text-gray-12 outline-none placeholder:text-gray-11 focus:border-secundaria-11/60";
 
 /**
- * Alertas (FREE 1, Pro ilimitado): criar/gerenciar regras e ligar o push
- * neste navegador. O limite é do backend (403 `PLAN_LIMIT`); a tela só evita
- * oferecer o que ele vai recusar.
+ * Alertas — só PRO: criar/gerenciar regras e ligar o push neste navegador.
+ *
+ * O FREE vê a oferta do Pro no lugar do formulário. A lista continua sendo
+ * buscada para ele: quem criou uma regra antes precisa conseguir pausar ou
+ * apagar, e o push só aparece se houver regra para ele servir.
  */
 export function AlertsScreen() {
+  const { isPro, isLoading: planLoading } = usePlan();
+  const locked = !planLoading && !isPro;
+
   const { data, isLoading } = useQuery({
     queryKey: ALERT_RULES_KEY,
     queryFn: getAlertRules,
   });
 
-  const atLimit = data ? data.limit !== null && data.items.length >= data.limit : false;
+  const hasRules = (data?.items.length ?? 0) > 0;
 
   return (
     <div className="flex min-h-dvh flex-col bg-gray-1">
@@ -59,11 +65,9 @@ export function AlertsScreen() {
           <header className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-semibold leading-[1.1] text-gray-12">Alerts</h1>
-              {data && (
+              {data && isPro && (
                 <span className="rounded-full border border-gray-6 bg-gray-2 px-2.5 py-1 text-xs font-medium text-gray-11">
-                  {data.limit === null
-                    ? `${data.items.length} active · Pro`
-                    : `${data.items.length} of ${data.limit} · Free`}
+                  {`${data.items.length} active · Pro`}
                 </span>
               )}
             </div>
@@ -73,25 +77,25 @@ export function AlertsScreen() {
             </p>
           </header>
 
-          <PushCard />
+          {(!locked || hasRules) && <PushCard />}
 
-          {isLoading ? (
+          {isLoading || planLoading ? (
             <SkeletonGroup className="flex flex-col gap-3 rounded-xl border border-gray-6 bg-gray-2 p-4">
               <Skeleton className="h-4 w-40" />
               <Skeleton className="h-10 w-full rounded-lg" />
               <Skeleton className="h-10 w-full rounded-lg" />
               <Skeleton className="h-10 w-32 self-end rounded-lg" />
             </SkeletonGroup>
-          ) : atLimit ? (
+          ) : locked ? (
             <ProLock
-              title="Unlimited alerts with Pro"
-              detail={`The Free plan includes ${data?.limit ?? 1} alert. Delete it to create another, or upgrade.`}
+              title="Alerts are part of Pro"
+              detail="Unlimited alerts, in the app and as push notifications."
             />
           ) : (
             <NewAlertForm />
           )}
 
-          {data && data.items.length > 0 && <RulesList rules={data.items} />}
+          {data && hasRules && <RulesList rules={data.items} locked={locked} />}
         </div>
       </main>
     </div>
@@ -350,7 +354,7 @@ function NewAlertForm() {
 
 // ─────────────────────────────── Lista ───────────────────────────────
 
-function RulesList({ rules }: { rules: AlertRule[] }) {
+function RulesList({ rules, locked }: { rules: AlertRule[]; locked: boolean }) {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: ALERT_RULES_KEY });
 
@@ -370,10 +374,17 @@ function RulesList({ rules }: { rules: AlertRule[] }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <p className="text-sm font-semibold text-gray-12">Your alerts</p>
+      <div className="flex flex-col gap-1">
+        <p className="text-sm font-semibold text-gray-12">Your alerts</p>
+        {locked && (
+          <p className="text-[13px] leading-[1.4] text-gray-11">
+            You can still pause or delete the alerts you already have.
+          </p>
+        )}
+      </div>
       <ul className="flex flex-col overflow-hidden rounded-xl border border-gray-6 bg-gray-2">
         {rules.map((r) => {
-          // Ativa mas sem disparar = sobrou de quando era Pro (o FREE só roda 1).
+          // Ativa mas sem disparar = sobrou de quando era Pro.
           const pausedByPlan = r.isActive && !r.effective;
           return (
             <li
@@ -389,7 +400,7 @@ function RulesList({ rules }: { rules: AlertRule[] }) {
                 </span>
                 {pausedByPlan && (
                   <span className="text-xs text-principal-9">
-                    Paused — the Free plan runs 1 alert. Upgrade to resume.
+                    Paused. Upgrade to Pro to resume.
                   </span>
                 )}
               </span>
@@ -399,7 +410,8 @@ function RulesList({ rules }: { rules: AlertRule[] }) {
                 aria-checked={r.isActive}
                 aria-label={r.isActive ? "Pause alert" : "Resume alert"}
                 onClick={() => toggle.mutate(r)}
-                disabled={toggle.isPending}
+                // Travado: dá para pausar, não para religar.
+                disabled={toggle.isPending || (locked && !r.isActive)}
                 className={cn(
                   "relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-60",
                   r.isActive ? "bg-green-10" : "bg-gray-6",

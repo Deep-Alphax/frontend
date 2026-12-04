@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Topbar } from "@/components/home/Topbar";
+import { ProLock } from "@/components/plans/ProLock";
 import { SourcesRail } from "@/components/radar/SourcesRail";
 import { RadarModuleBar } from "@/components/radar/RadarModuleBar";
 import { RickBotPanel } from "@/components/radar/RickBotPanel";
@@ -28,6 +29,7 @@ import {
   parseStoredWidth,
   roomFor,
 } from "@/components/radar/columnWidth";
+import { usePlan } from "@/lib/billing/usePlan";
 import { cn } from "@/lib/cn";
 
 /** Lê a largura persistida (guardado p/ SSR e localStorage bloqueado). */
@@ -38,6 +40,74 @@ function readCol(key: string): number {
   } catch {
     return COL_DEFAULT;
   }
+}
+
+/**
+ * Radar — só PRO. O FREE nem monta as colunas, então nenhuma consulta do feed
+ * dispara: ele vê a moldura vazia e o upsell, como no Tracker. Enquanto o plano
+ * carrega, a moldura aparece sem a oferta (não oferecer Pro a quem já é).
+ */
+export function RadarScreen() {
+  const { isPro, isLoading } = usePlan();
+  if (isPro) return <RadarWorkspace />;
+  return <RadarLocked pending={isLoading} />;
+}
+
+/** Larguras das linhas-fantasma de uma coluna (só forma, nenhum dado). */
+const GHOST_ROWS = ["w-3/4", "w-1/2", "w-2/3", "w-2/5", "w-3/5", "w-1/2"];
+
+/**
+ * Moldura do Radar sem dado nenhum: Topbar, a rail e três colunas com linhas
+ * de forma. É o que fica atrás da oferta, como os painéis vazios do Tracker.
+ */
+function RadarLocked({ pending }: { pending: boolean }) {
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-gray-1">
+      <Topbar />
+      <main className="relative min-h-0 flex-1">
+        <div
+          aria-hidden
+          className="grid h-full grid-cols-1 lg:grid-cols-[69px_382px_minmax(0,1fr)_382px]"
+        >
+          <div className="hidden border-r border-gray-6 bg-gray-2 lg:block" />
+          {[0, 1, 2].map((slot) => (
+            <div
+              key={slot}
+              className={cn(
+                "min-w-0",
+                slot < 2 && "border-b border-gray-6 lg:border-b-0 lg:border-r",
+              )}
+            >
+              <div className="flex h-[46px] items-center border-b border-gray-6 bg-gray-2 px-4">
+                <div className="h-4 w-28 rounded bg-gray-6" />
+              </div>
+              <div className="flex flex-col gap-6 p-4">
+                {GHOST_ROWS.map((width, row) => (
+                  <div key={row} className="flex gap-3">
+                    <div className="size-9 shrink-0 rounded-full bg-gray-6" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
+                      <div className="h-3 w-24 rounded bg-gray-6" />
+                      <div className={cn("h-3 rounded bg-gray-6", width)} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {!pending && (
+          <div className="absolute inset-0 z-20 flex items-start justify-center bg-gray-1/70 px-4 pt-24 backdrop-blur-sm">
+            <ProLock
+              className="w-full max-w-lg bg-gray-2"
+              title="The Radar is part of Pro"
+              detail="One live feed of every call group we monitor, the second each capture lands."
+            />
+          </div>
+        )}
+      </main>
+    </div>
+  );
 }
 
 /**
@@ -57,7 +127,7 @@ function readCol(key: string): number {
  * A busca do feed central é server-side (debounced). O feed central reaproveita o
  * pool (todas as capturas) filtrado por `guildName` — sem custo extra de rede.
  */
-export function RadarScreen() {
+function RadarWorkspace() {
   // Busca no feed central (mensagens/usuários) — debounced p/ não requisitar por tecla.
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");

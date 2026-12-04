@@ -25,6 +25,7 @@ import {
 } from "@/lib/api/alerts";
 import { timeAgo } from "@/lib/api/affiliates";
 import { useAccountEvents } from "@/lib/alerts/useAccountEvents";
+import { usePlan } from "@/lib/billing/usePlan";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { cn } from "@/lib/cn";
 import { Skeleton, SkeletonGroup } from "@/components/ui/Skeleton";
@@ -42,6 +43,11 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
 
   useAccountEvents(true);
+
+  // Alertas são do Pro: o vazio do FREE oferece o plano em vez de "crie um
+  // alerta". Enquanto o plano carrega, vale o texto de quem já é Pro.
+  const { isPro, isLoading: planLoading } = usePlan();
+  const offerPro = !isPro && !planLoading;
 
   const { data: unread = 0 } = useQuery({
     queryKey: UNREAD_KEY,
@@ -168,15 +174,24 @@ export function NotificationBell() {
               <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
                 <p className="text-sm font-medium text-gray-12">No notifications yet</p>
                 <p className="text-[13px] leading-[1.4] text-gray-11">
-                  Create an alert for a caller, a channel or a ticker and you&apos;ll be
-                  notified here the moment it shows up.
+                  {offerPro ? (
+                    <>
+                      Alerts are part of Pro. Get notified here the moment a caller
+                      posts, a channel moves or a ticker shows up.
+                    </>
+                  ) : (
+                    <>
+                      Create an alert for a caller, a channel or a ticker and you&apos;ll be
+                      notified here the moment it shows up.
+                    </>
+                  )}
                 </p>
                 <Link
-                  href="/alerts"
+                  href={offerPro ? "/plans" : "/alerts"}
                   onClick={() => setOpen(false)}
                   className="mt-1 rounded-lg bg-principal-9 px-3 py-2 text-sm font-semibold text-gray-1 transition-colors hover:bg-principal-10"
                 >
-                  Create an alert
+                  {offerPro ? "Upgrade to Pro" : "Create an alert"}
                 </Link>
               </div>
             ) : (
