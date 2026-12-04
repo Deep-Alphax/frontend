@@ -1,11 +1,13 @@
 import { Topbar } from "@/components/home/Topbar";
 import { CouponRedeem } from "@/components/plans/CouponRedeem";
+import { KolCheckStrip } from "@/components/plans/KolCheckStrip";
 import { PlanCard, type PlanFeature } from "@/components/plans/PlanCard";
 import { PlanCta } from "@/components/plans/PlanCta";
 import { PlansBackground } from "@/components/plans/PlansBackground";
 import { TEXT_TRIM } from "@/components/plans/textTrim";
 import { PRO_PRICE_USD } from "@/lib/billing/price";
 import { cn } from "@/lib/cn";
+import { FOUNDING_OFFER } from "@/lib/landing/offer";
 
 /*
  * Tela de Planos (Figma 972:24788).
@@ -18,13 +20,29 @@ import { cn } from "@/lib/cn";
 /*
  * Tem que bater com `backend/src/app/billing/plan-limits.ts` — lá é o que vale;
  * aqui é só a vitrine. Mudou um limite? Mude os dois.
+ *
+ * A linha do índice não sai dessa tabela: o acesso é por KOL. O Free abre os
+ * perfis marcados como Free no admin e vê os outros como card com cadeado. O
+ * texto segue o da página pública (`components/landing`): mudou lá, mude aqui.
+ *
+ * Radar e alertas são do Pro: a vitrine não promete nenhum dos dois ao Free.
+ * O alerta dispara a partir das capturas do Radar, então um vai com o outro.
  */
 const FREE_FEATURES: PlanFeature[] = [
-  { title: "Monitored groups", detail: "A selection of groups" },
-  { title: "KOL index", detail: "Every KOL, without their wallets" },
-  { title: "Tracked wallets", detail: "Your own wallet" },
-  { title: "Alerts", detail: "1 alert" },
+  { title: "Monitored groups", detail: "Pro only" },
+  {
+    title: "KOL index",
+    detail: "A selection of KOL profiles, with level, trading style and copy risk",
+  },
+  { title: "Tracked wallets", detail: "Your own wallet, with PnL net of fees" },
+  { title: "Alerts", detail: "Pro only" },
 ];
+
+/*
+ * Mesma chave do bloco "Founding Members" da página pública: ligada, o card
+ * Free ganha a faixa do rodapé; desligada, o card volta a ser como era.
+ */
+const FREE_FOOTNOTE = FOUNDING_OFFER.enabled ? "Founding Member spots are coming" : undefined;
 
 const PRO_FEATURES: PlanFeature[] = [
   { title: "Monitored groups", detail: "Every group we monitor" },
@@ -53,7 +71,7 @@ export function PlansScreen() {
                 TEXT_TRIM,
               )}
             >
-              Three minutes stand between you and the entry!
+              Free shows who to follow. Pro shows what they do.
             </h1>
             <p
               className={cn(
@@ -61,9 +79,9 @@ export function PlansScreen() {
                 TEXT_TRIM,
               )}
             >
-              On Free the feed holds for three minutes. On Pro it lands the second
-              Rick finishes the scan. In memecoins, three minutes is the whole
-              chart
+              Free opens a selection of KOL profiles and audits your own wallet.
+              Pro adds the Radar, every KOL with their wallets, the Tracker, Copy
+              Trade, alerts and Mentorship.
             </p>
           </div>
 
@@ -77,6 +95,7 @@ export function PlansScreen() {
               }
               cta={<PlanCta tone="free" />}
               features={FREE_FEATURES}
+              footnote={FREE_FOOTNOTE}
             />
 
             <PlanCard
@@ -105,6 +124,10 @@ export function PlansScreen() {
               features={PRO_FEATURES}
               footnote="Costs less than one rug fee"
             />
+          </div>
+
+          <div className="flex w-full justify-center px-6">
+            <KolCheckStrip />
           </div>
         </main>
       </div>

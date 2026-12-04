@@ -1,10 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
+import { QueryClientProvider } from "@tanstack/react-query";
 
-import { renderWithQuery } from "@/test/queryWrapper";
+import { makeTestQueryClient, renderWithQuery } from "@/test/queryWrapper";
 import { PlanCta } from "./PlanCta";
 import * as api from "@/lib/api/billing";
+import { SESSION_HINT_COOKIE } from "@/lib/auth/sessionHint";
 import { useSession } from "@/lib/auth/useSession";
 import { usePlan } from "@/lib/billing/usePlan";
 
@@ -57,16 +60,23 @@ const PERIOD_END_LABEL = new Date(PERIOD_END).toLocaleDateString("en-US", {
 function setup({
   plan = "FREE",
   authenticated = true,
+  // Cookie-dica de sessão. Segue `authenticated` por padrão, como no app; só
+  // diverge no caso "logado com o perfil ainda carregando".
+  hint = authenticated,
   options = OPTIONS,
   pix = PIX_OFF,
   billing = null,
 }: {
   plan?: api.Plan;
   authenticated?: boolean;
+  hint?: boolean;
   options?: api.CryptoOptions;
   pix?: api.PixOptions;
   billing?: api.BillingDetails | null;
 } = {}) {
+  document.cookie = hint
+    ? `${SESSION_HINT_COOKIE}=1; path=/`
+    : `${SESSION_HINT_COOKIE}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
   mockSession.mockReturnValue({
     profile: authenticated ? ({ role: "USER" } as never) : null,
     isAuthenticated: authenticated,
@@ -519,5 +529,54 @@ describe("PlanCta (card FREE)", () => {
     setup({ plan: "PRO" });
     renderWithQuery(<PlanCta tone="free" />);
     expect(screen.getByRole("button", { name: "Free plan" })).toBeDisabled();
+  });
+
+  it("deslogado (sem cookie-dica): o card vira link para criar conta", () => {
+    setup({ authenticated: false });
+    renderWithQuery(<PlanCta tone="free" />);
+
+    const link = screen.getByRole("link", { name: "Create free account" });
+    expect(link).toHaveAttribute("href", "/register");
+    expect(
+      screen.queryByRole("button", { name: /Current plan|Free plan/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("logado FREE continua vendo 'Current plan' (desabilitado)", () => {
+    setup({ plan: "FREE" });
+    renderWithQuery(<PlanCta tone="free" />);
+    expect(screen.getByRole("button", { name: "Current plan" })).toBeDisabled();
+    expect(
+      screen.queryByRole("link", { name: "Create free account" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("logado PRO continua vendo 'Free plan' (desabilitado)", () => {
+    setup({ plan: "PRO" });
+    renderWithQuery(<PlanCta tone="free" />);
+    expect(screen.getByRole("button", { name: "Free plan" })).toBeDisabled();
+    expect(
+      screen.queryByRole("link", { name: "Create free account" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("HTML do servidor não muda: sem cookie, sai o mesmo 'Current plan' de antes", () => {
+    setup({ authenticated: false });
+    const html = renderToString(
+      <QueryClientProvider client={makeTestQueryClient()}>
+        <PlanCta tone="free" />
+      </QueryClientProvider>,
+    );
+    expect(html).toContain("Current plan");
+    expect(html).not.toContain("Create free account");
+  });
+
+  it("com cookie-dica e o perfil ainda carregando: sem convite (não pisca para quem tem conta)", () => {
+    setup({ authenticated: false, hint: true });
+    renderWithQuery(<PlanCta tone="free" />);
+    expect(screen.getByRole("button", { name: "Current plan" })).toBeDisabled();
+    expect(
+      screen.queryByRole("link", { name: "Create free account" }),
+    ).not.toBeInTheDocument();
   });
 });

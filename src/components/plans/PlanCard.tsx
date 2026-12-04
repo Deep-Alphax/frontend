@@ -52,7 +52,7 @@ interface PlanCardProps {
   price: ReactNode;
   cta: ReactNode;
   features: PlanFeature[];
-  /** Faixa opcional no rodapé do card (só o Pro tem). */
+  /** Faixa opcional no rodapé do card. */
   footnote?: string;
 }
 
@@ -67,7 +67,6 @@ const TONE = {
     /** Contorno do badge, amostrado do render do Figma. */
     badgeBorder: "border-[#606372]",
     icon: "/plans/icon-remove-circle.svg",
-    featuresPadding: "pb-4",
     palette: FREE_COLORS,
     /** Borda sólida por baixo: é o que sobra sem WebGL2. */
     border: "border-gray-8",
@@ -81,7 +80,6 @@ const TONE = {
     badge: "/plans/badge-pro.svg",
     badgeBorder: "border-[#816c22]",
     icon: "/plans/icon-check-circle.svg",
-    featuresPadding: "pb-3",
     palette: PRO_COLORS,
     border: "border-principal-8",
     stroke: PRO_STROKE,
@@ -234,7 +232,8 @@ export function PlanCard({
       <ul
         className={cn(
           "relative flex w-full flex-col items-start gap-4 px-5 pt-2",
-          t.featuresPadding,
+          // Com a faixa do rodapé logo abaixo, a lista fecha 4px mais curta.
+          footnote ? "pb-3" : "pb-4",
         )}
       >
         {features.map((feature) => (

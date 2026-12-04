@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
@@ -19,8 +20,10 @@ import {
   getPixOptions,
 } from "@/lib/api/billing";
 import { getApiErrorMessage } from "@/lib/api/client";
+import { hasSessionHint } from "@/lib/auth/sessionHint";
 import { useSession } from "@/lib/auth/useSession";
 import { usePlan } from "@/lib/billing/usePlan";
+import { useIsClient } from "@/lib/useIsClient";
 
 interface PlanCtaProps {
   tone: "free" | "pro";
@@ -36,6 +39,7 @@ interface PlanCtaProps {
  */
 export function PlanCta({ tone }: PlanCtaProps) {
   const { isAuthenticated } = useSession();
+  const isClient = useIsClient();
 
   const { plan: current, isLoading } = usePlan();
   const [cryptoOpen, setCryptoOpen] = useState(false);
@@ -78,6 +82,17 @@ export function PlanCta({ tone }: PlanCtaProps) {
   });
 
   if (tone === "free") {
+    // Visitante sem sessão (/plans é pública): o Free vira convite para criar
+    // conta. Decide pela cookie-dica, não por `isAuthenticated`, para quem está
+    // logado não ver o convite enquanto o perfil carrega. E só após hidratar:
+    // o HTML do servidor segue igual ao de hoje.
+    if (isClient && !hasSessionHint()) {
+      return (
+        <Button asChild variant="secondary" className="h-11 p-0">
+          <Link href="/register">Create free account</Link>
+        </Button>
+      );
+    }
     // O Free nunca é comprável — o botão só informa em qual plano você está.
     return (
       <Button

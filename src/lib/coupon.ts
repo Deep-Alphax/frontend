@@ -6,9 +6,9 @@ import { getApiErrorMessage } from "@/lib/api/client";
  * Cupom de PRO grátis vindo do link compartilhável (`/plans?coupon=CODE`).
  *
  * Fica no `localStorage` e não só na URL pelo mesmo motivo do `?ref=` (ver
- * `referral.ts`): `/plans` é protegida, então quem chega deslogado cai em
- * `/login?next=/plans%3Fcoupon%3DCODE` e muitas vezes ainda passa por cadastro
- * e verificação de e-mail — no caminho o `next` se perde e, com ele, o cupom.
+ * `referral.ts`): `/plans` é pública, mas o resgate exige conta, e quem chega
+ * deslogado ainda passa por login ou cadastro e verificação de e-mail antes de
+ * voltar aos planos. No caminho a URL se perde e, com ela, o cupom.
  *
  * Não é credencial nem PII: é um código público de campanha. Guardar NÃO
  * resgata nada — o usuário ainda clica em "Redeem" na tela de planos, e quem
@@ -33,8 +33,9 @@ export function normalizeCoupon(raw: string | null | undefined): string | undefi
 }
 
 /**
- * `coupon` da query da página OU de dentro do `next` (a URL de retorno que o
- * proxy monta ao mandar para o login: `?next=/plans?coupon=X`).
+ * `coupon` da query da página OU de dentro do `next` (a URL de retorno que vai
+ * para o login: `?next=/plans?coupon=X`). Com /plans pública o cupom chega
+ * direto na query, mas links antigos de login com `next` continuam valendo.
  */
 function couponFromSearch(search: string): string | undefined {
   const params = new URLSearchParams(search);
