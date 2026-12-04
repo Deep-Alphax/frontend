@@ -18,10 +18,14 @@ import { cn } from "@/lib/cn";
 /*
  * Tem que bater com `backend/src/app/billing/plan-limits.ts` — lá é o que vale;
  * aqui é só a vitrine. Mudou um limite? Mude os dois.
+ *
+ * A linha do índice não sai dessa tabela: o acesso é por KOL. O Free abre os
+ * perfis marcados como Free no admin e vê os outros como card com cadeado. O
+ * texto é o mesmo da página pública (`components/landing`): mudou lá, mude aqui.
  */
 const FREE_FEATURES: PlanFeature[] = [
   { title: "Monitored groups", detail: "A selection of groups" },
-  { title: "KOL index", detail: "Every KOL, without their wallets" },
+  { title: "KOL index", detail: "A selection of KOL profiles" },
   { title: "Tracked wallets", detail: "Your own wallet" },
   { title: "Alerts", detail: "1 alert" },
 ];
