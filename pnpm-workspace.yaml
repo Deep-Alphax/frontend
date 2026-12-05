@@ -5,3 +5,10 @@ allowBuilds:
   msw: false
   unrs-resolver: false
   utf-8-validate: false
+
+# Alertas críticos (GHSA) em dependências transitivas — força a versão corrigida
+# só na faixa vulnerável. Pode sair quando os pacotes-pai subirem sozinhos.
+overrides:
+  'proxy-addr@>=1.1.0 <2.0.8': ^2.0.8 # GHSA-jqcg-44mw-7w3h (shadcn > MCP sdk > express)
+  'shell-quote@>=1.8.4 <1.11.0': ^1.11.0 # GHSA-pqg4-j6r4-53mv (wallet-adapter > react-native)
+  'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0 # GHSA-ghv9-86vm-4v8m (wallet-adapter > react-native)
