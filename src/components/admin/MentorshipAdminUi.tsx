@@ -17,20 +17,26 @@ export const inputCls =
 
 export const textareaCls = cn(inputCls, "h-20 resize-none py-2");
 
-/** Campo rotulado. `hint` em cinza; `error` substitui o hint em vermelho. */
+/**
+ * Campo rotulado. `hint` em cinza; `error` substitui o hint em vermelho.
+ * `as="div"` para conteúdo com vários controles (editor rich-text): dentro de
+ * um `<label>`, clicar no texto aciona o primeiro botão da toolbar.
+ */
 export function Field({
   label,
   hint,
   error,
+  as: Tag = "label",
   children,
 }: {
   label: string;
   hint?: ReactNode;
   error?: string | null;
+  as?: "label" | "div";
   children: ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1.5">
+    <Tag className="flex flex-col gap-1.5">
       <span className="text-xs font-medium uppercase tracking-wide text-gray-11">
         {label}
       </span>
@@ -40,7 +46,7 @@ export function Field({
       ) : hint ? (
         <span className="text-xs text-gray-11">{hint}</span>
       ) : null}
-    </label>
+    </Tag>
   );
 }
 

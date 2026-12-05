@@ -12,8 +12,8 @@ import {
   inputCls,
   primaryBtnCls,
   secondaryBtnCls,
-  textareaCls,
 } from "@/components/admin/MentorshipAdminUi";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { getApiErrorMessage } from "@/lib/api/client";
 import {
@@ -375,11 +375,16 @@ export function LessonDrawer({
               </label>
             </div>
 
-            <Field label="Description" hint="Optional. Shown on the lesson page.">
-              <textarea
-                className={textareaCls}
+            <Field
+              as="div"
+              label="Description"
+              hint="Optional. Shown on the lesson page."
+            >
+              <RichTextEditor
+                label="Description"
+                placeholder="What this lesson covers…"
                 value={draft.description}
-                onChange={(e) => set("description", e.target.value)}
+                onChange={(html) => set("description", html)}
               />
             </Field>
 

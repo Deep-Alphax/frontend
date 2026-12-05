@@ -13,6 +13,7 @@ import { LessonPlayer } from "@/components/mentorship/LessonPlayer";
 import { MaterialCard } from "@/components/mentorship/MaterialCard";
 import { ProgressRing } from "@/components/mentorship/ProgressRing";
 import { CheckCircleIcon } from "@/components/mentorship/icons";
+import { LessonRichText } from "@/components/mentorship/LessonRichText";
 import { TEXT_TRIM } from "@/components/plans/textTrim";
 import {
   getMentorshipOverview,
@@ -242,16 +243,7 @@ function LessonWorkspace({
                 <h1 className="font-display text-xl font-bold leading-[1.2] text-gray-12">
                   {lesson.title}
                 </h1>
-                {lesson.description ? (
-                  <p
-                    className={cn(
-                      "text-base leading-[1.3] text-gray-11",
-                      TEXT_TRIM,
-                    )}
-                  >
-                    {lesson.description}
-                  </p>
-                ) : null}
+                <LessonRichText value={lesson.description} />
               </div>
             </div>
 

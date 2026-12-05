@@ -5,6 +5,7 @@ import { TEXT_TRIM } from "@/components/plans/textTrim";
 import type { MentorshipLesson } from "@/lib/api/mentorship";
 import { formatEpisode, formatRemaining } from "@/lib/mentorship/format";
 import { cn } from "@/lib/cn";
+import { lessonPlainText } from "@/lib/mentorship/richText";
 
 /*
  * "Continue where you left off" (Figma 1011:25626).
@@ -74,7 +75,7 @@ export function ContinueCard({
             <p
               className={cn("text-base leading-[1.3] text-gray-11", TEXT_TRIM)}
             >
-              {lesson.description}
+              {lessonPlainText(lesson.description)}
             </p>
           </div>
         </div>

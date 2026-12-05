@@ -370,3 +370,103 @@
   }
 }
 
+
+/*
+ * Descrição rich-text da aula — a MESMA classe no editor do admin
+ * (RichTextEditor) e na tela do aluno (LessonRichText), para o que se escreve
+ * ser o que se vê. Explícito porque o reset do @layer base zera margem e
+ * padding de tudo (listas perdem o recuo, parágrafos colam).
+ */
+.lesson-prose {
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--color-gray-11);
+  overflow-wrap: anywhere;
+}
+.lesson-prose > * + * {
+  margin-top: 0.75em;
+}
+.lesson-prose h2,
+.lesson-prose h3,
+.lesson-prose h4 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-gray-12);
+}
+.lesson-prose h2 {
+  font-size: 1.25rem;
+  margin-top: 1.25em;
+}
+.lesson-prose h3 {
+  font-size: 1.0625rem;
+  margin-top: 1em;
+}
+.lesson-prose h4 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.lesson-prose > :first-child {
+  margin-top: 0;
+}
+.lesson-prose strong,
+.lesson-prose b {
+  font-weight: 600;
+  color: var(--color-gray-12);
+}
+.lesson-prose a {
+  color: var(--color-secundaria-11);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lesson-prose ul,
+.lesson-prose ol {
+  padding-left: 1.4em;
+}
+.lesson-prose ul {
+  list-style: disc;
+}
+.lesson-prose ol {
+  list-style: decimal;
+}
+.lesson-prose li + li {
+  margin-top: 0.25em;
+}
+.lesson-prose li > p + p {
+  margin-top: 0.25em;
+}
+.lesson-prose blockquote {
+  border-left: 3px solid var(--color-gray-6);
+  padding-left: 1em;
+  font-style: italic;
+}
+.lesson-prose code {
+  border-radius: 4px;
+  background: var(--color-gray-3);
+  padding: 0.1em 0.35em;
+  font-size: 0.9em;
+}
+.lesson-prose pre {
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--color-gray-3);
+  padding: 0.75em 1em;
+}
+.lesson-prose pre code {
+  background: none;
+  padding: 0;
+}
+.lesson-prose hr {
+  border: 0;
+  border-top: 1px solid var(--color-gray-6);
+  margin: 1.25em 0;
+}
+
+/* Placeholder do editor (o Tiptap marca o parágrafo vazio com a classe). */
+.rich-editor .is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-gray-9);
+}
